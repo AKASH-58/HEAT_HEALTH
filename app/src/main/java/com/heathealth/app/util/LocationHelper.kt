@@ -8,7 +8,11 @@ import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
 import androidx.core.content.ContextCompat
+import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
@@ -21,6 +25,7 @@ data class DeviceLocationResult(
 )
 
 object LocationHelper {
+    private const val TAG = "LocationHelper"
 
     fun hasLocationPermission(context: Context): Boolean {
         val fine = ContextCompat.checkSelfPermission(
@@ -43,39 +48,107 @@ object LocationHelper {
         onFailed: (String) -> Unit = {}
     ) {
         if (!hasLocationPermission(context)) {
+            Log.w(TAG, "Location permission not granted.")
             onFailed("Location permission not granted.")
             return
         }
 
+        val systemLocation = getBestSystemLastKnownLocation(context)
+
         try {
             val fusedClient = LocationServices.getFusedLocationProviderClient(context)
-            val cancelSource = CancellationTokenSource()
 
-            fusedClient.getCurrentLocation(
-                Priority.PRIORITY_BALANCED_POWER_ACCURACY,
-                cancelSource.token
-            ).addOnSuccessListener { location: Location? ->
-                if (location != null) {
-                    val result = buildLocationResult(context, location.latitude, location.longitude)
+            fusedClient.lastLocation.addOnSuccessListener { lastLoc: Location? ->
+                val bestLoc = pickFreshestLocation(lastLoc, systemLocation)
+                if (bestLoc != null) {
+                    Log.d(TAG, "Using last known location: lat=${bestLoc.latitude}, lng=${bestLoc.longitude}")
+                    val result = buildLocationResult(context, bestLoc.latitude, bestLoc.longitude)
                     onLocationRetrieved(result)
-                } else {
-                    fusedClient.lastLocation.addOnSuccessListener { lastLoc: Location? ->
-                        if (lastLoc != null) {
-                            val result = buildLocationResult(context, lastLoc.latitude, lastLoc.longitude)
-                            onLocationRetrieved(result)
-                        } else {
-                            fetchLocationViaSystemManager(context, onLocationRetrieved, onFailed)
-                        }
-                    }.addOnFailureListener {
-                        fetchLocationViaSystemManager(context, onLocationRetrieved, onFailed)
+                }
+
+                val cancelSource = CancellationTokenSource()
+                fusedClient.getCurrentLocation(
+                    Priority.PRIORITY_HIGH_ACCURACY,
+                    cancelSource.token
+                ).addOnSuccessListener { freshLoc: Location? ->
+                    if (freshLoc != null) {
+                        Log.d(TAG, "Fresh PRIORITY_HIGH_ACCURACY location retrieved: lat=${freshLoc.latitude}, lng=${freshLoc.longitude}")
+                        val result = buildLocationResult(context, freshLoc.latitude, freshLoc.longitude)
+                        onLocationRetrieved(result)
+                    } else if (bestLoc == null) {
+                        fetchBalancedOrSystemLocation(context, fusedClient, onLocationRetrieved, onFailed)
+                    }
+                }.addOnFailureListener { e ->
+                    Log.w(TAG, "getCurrentLocation PRIORITY_HIGH_ACCURACY failed: ${e.message}")
+                    if (bestLoc == null) {
+                        fetchBalancedOrSystemLocation(context, fusedClient, onLocationRetrieved, onFailed)
                     }
                 }
-            }.addOnFailureListener {
-                fetchLocationViaSystemManager(context, onLocationRetrieved, onFailed)
+            }.addOnFailureListener { e ->
+                Log.w(TAG, "fusedClient.lastLocation failed: ${e.message}")
+                if (systemLocation != null) {
+                    val result = buildLocationResult(context, systemLocation.latitude, systemLocation.longitude)
+                    onLocationRetrieved(result)
+                }
+                fetchBalancedOrSystemLocation(context, fusedClient, onLocationRetrieved, onFailed)
             }
         } catch (e: Throwable) {
+            Log.e(TAG, "Error initializing FusedLocationProviderClient: ${e.message}", e)
+            if (systemLocation != null) {
+                val result = buildLocationResult(context, systemLocation.latitude, systemLocation.longitude)
+                onLocationRetrieved(result)
+            } else {
+                fetchLocationViaSystemManager(context, onLocationRetrieved, onFailed)
+            }
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun fetchBalancedOrSystemLocation(
+        context: Context,
+        fusedClient: FusedLocationProviderClient,
+        onLocationRetrieved: (DeviceLocationResult) -> Unit,
+        onFailed: (String) -> Unit
+    ) {
+        val cancelSource = CancellationTokenSource()
+        fusedClient.getCurrentLocation(
+            Priority.PRIORITY_BALANCED_POWER_ACCURACY,
+            cancelSource.token
+        ).addOnSuccessListener { loc: Location? ->
+            if (loc != null) {
+                Log.d(TAG, "PRIORITY_BALANCED_POWER_ACCURACY location: lat=${loc.latitude}, lng=${loc.longitude}")
+                val result = buildLocationResult(context, loc.latitude, loc.longitude)
+                onLocationRetrieved(result)
+            } else {
+                fetchLocationViaSystemManager(context, onLocationRetrieved, onFailed)
+            }
+        }.addOnFailureListener {
             fetchLocationViaSystemManager(context, onLocationRetrieved, onFailed)
         }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun getBestSystemLastKnownLocation(context: Context): Location? {
+        val locationManager = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?: return null
+        var best: Location? = null
+        try {
+            val providers = locationManager.getProviders(true)
+            for (provider in providers) {
+                val loc = locationManager.getLastKnownLocation(provider) ?: continue
+                if (best == null || loc.time > best.time) {
+                    best = loc
+                }
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Error querying system last known location: ${e.message}")
+        }
+        return best
+    }
+
+    private fun pickFreshestLocation(loc1: Location?, loc2: Location?): Location? {
+        if (loc1 == null) return loc2
+        if (loc2 == null) return loc1
+        return if (loc1.time >= loc2.time) loc1 else loc2
     }
 
     @SuppressLint("MissingPermission")
@@ -90,30 +163,9 @@ object LocationHelper {
             return
         }
 
-        var bestLocation: Location? = null
-
-        try {
-            val gpsLocation = if (locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
-                locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER)
-            } else null
-
-            val networkLocation = if (locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
-                locationManager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
-            } else null
-
-            bestLocation = when {
-                gpsLocation != null && networkLocation != null -> {
-                    if (gpsLocation.time > networkLocation.time) gpsLocation else networkLocation
-                }
-                gpsLocation != null -> gpsLocation
-                networkLocation != null -> networkLocation
-                else -> null
-            }
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
-
+        val bestLocation = getBestSystemLastKnownLocation(context)
         if (bestLocation != null) {
+            Log.d(TAG, "SystemManager last known location: lat=${bestLocation.latitude}, lng=${bestLocation.longitude}")
             val result = buildLocationResult(context, bestLocation.latitude, bestLocation.longitude)
             onLocationRetrieved(result)
             return
@@ -127,13 +179,19 @@ object LocationHelper {
             }
 
             if (provider != null) {
+                var received = false
+                val handler = Handler(Looper.getMainLooper())
+
                 val listener = object : LocationListener {
                     override fun onLocationChanged(location: Location) {
+                        if (received) return
+                        received = true
                         try {
                             locationManager.removeUpdates(this)
                         } catch (e: Exception) {
                             e.printStackTrace()
                         }
+                        Log.d(TAG, "LocationListener updated: lat=${location.latitude}, lng=${location.longitude}")
                         val result = buildLocationResult(context, location.latitude, location.longitude)
                         onLocationRetrieved(result)
                     }
@@ -144,36 +202,53 @@ object LocationHelper {
                     override fun onProviderDisabled(provider: String) {}
                 }
 
-                locationManager.requestSingleUpdate(provider, listener, null)
+                handler.postDelayed({
+                    if (!received) {
+                        received = true
+                        try {
+                            locationManager.removeUpdates(listener)
+                        } catch (e: Exception) {
+                            e.printStackTrace()
+                        }
+                        Log.w(TAG, "Single location update request timed out after 8s.")
+                        onFailed("Location update request timed out.")
+                    }
+                }, 8000L)
+
+                locationManager.requestSingleUpdate(provider, listener, Looper.getMainLooper())
             } else {
                 onFailed("Location providers disabled.")
             }
         } catch (e: Exception) {
+            Log.e(TAG, "Failed requesting location update: ${e.message}")
             onFailed(e.localizedMessage ?: "Unable to fetch location.")
         }
     }
 
     fun buildLocationResult(context: Context, lat: Double, lng: Double): DeviceLocationResult {
-        var label = "Current Location (${String.format(Locale.US, "%.2f", lat)}, ${String.format(Locale.US, "%.2f", lng)})"
+        var label = "Device Location (${String.format(Locale.US, "%.2f", lat)}, ${String.format(Locale.US, "%.2f", lng)})"
         try {
             val geocoder = Geocoder(context, Locale.getDefault())
             @Suppress("DEPRECATION")
             val addresses = geocoder.getFromLocation(lat, lng, 1)
             if (!addresses.isNullOrEmpty()) {
                 val addr = addresses[0]
-                val city = addr.locality ?: addr.subAdminArea ?: addr.adminArea
+                val subLocality = addr.subLocality
+                val locality = addr.locality ?: addr.subAdminArea ?: addr.adminArea
                 val country = addr.countryName
-                if (!city.isNullOrEmpty() && !country.isNullOrEmpty()) {
-                    label = "$city, $country"
-                } else if (!city.isNullOrEmpty()) {
-                    label = city
-                } else if (!addr.adminArea.isNullOrEmpty()) {
-                    label = "${addr.adminArea}, ${addr.countryName ?: ""}".trimEnd(',', ' ')
+
+                label = when {
+                    !subLocality.isNullOrEmpty() && !locality.isNullOrEmpty() -> "$subLocality, $locality"
+                    !locality.isNullOrEmpty() && !country.isNullOrEmpty() -> "$locality, $country"
+                    !locality.isNullOrEmpty() -> locality
+                    !addr.adminArea.isNullOrEmpty() -> "${addr.adminArea}, ${country ?: ""}".trimEnd(',', ' ')
+                    else -> label
                 }
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            Log.w(TAG, "Geocoder lookup error for ($lat, $lng): ${e.message}")
         }
+        Log.d(TAG, "Built DeviceLocationResult: lat=$lat, lng=$lng, label='$label'")
         return DeviceLocationResult(lat, lng, label)
     }
 }

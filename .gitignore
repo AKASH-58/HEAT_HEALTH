@@ -10,10 +10,25 @@ app/build/
 .externalNativeBuild
 .cxx
 local.properties
+
+# Python Virtual Environments & Caches
 backend/venv/
 backend/.venv/
 venv/
 .venv/
 __pycache__/
 **/__pycache__/
+*.pyc
+.pytest_cache/
+*.tmp
+*.bak
+
+# Environment Variables & Secrets
+.env
+.env.local
+.env.*.local
+*.env
+
+# Build Artifacts
 *.apk
+*.aab

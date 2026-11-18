@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flowOf
 import retrofit2.HttpException
 import java.io.IOException
+import kotlin.math.roundToInt
 
 class HeatHealthRepository(
     private var apiService: HeatHealthApiService = BackendApiConfig.createApiService(),
@@ -100,9 +101,9 @@ class HeatHealthRepository(
                     isoTimestamp = dto.metadata.predictionTimestamp,
                     riskLevel = dto.risk.level,
                     riskScore = dto.risk.score,
-                    temperatureCelsius = dto.weather.temperature.toInt(),
-                    humidityPercent = dto.weather.relativeHumidity.toInt(),
-                    feelsLikeCelsius = (dto.weather.apparentTemperature ?: dto.weather.temperature).toInt(),
+                    temperatureCelsius = dto.weather.temperature.roundToInt(),
+                    humidityPercent = dto.weather.relativeHumidity.roundToInt(),
+                    feelsLikeCelsius = (dto.weather.apparentTemperature ?: dto.weather.temperature).roundToInt(),
                     locationLabel = targetLabel
                 )
                 dao.insertLog(log)
@@ -207,10 +208,10 @@ class HeatHealthRepository(
         val r = dto.risk
 
         val weatherData = WeatherData(
-            temperatureCelsius = w.temperature.toInt(),
-            humidityPercent = w.relativeHumidity.toInt(),
-            feelsLikeCelsius = (w.apparentTemperature ?: w.temperature).toInt(),
-            windSpeedKmh = w.windSpeed?.toInt(),
+            temperatureCelsius = w.temperature.roundToInt(),
+            humidityPercent = w.relativeHumidity.roundToInt(),
+            feelsLikeCelsius = (w.apparentTemperature ?: w.temperature).roundToInt(),
+            windSpeedKmh = w.windSpeed?.roundToInt(),
             timestamp = w.timestamp,
             source = w.source,
             isDemoData = false
@@ -219,10 +220,10 @@ class HeatHealthRepository(
         val hourlyList = dto.hourlyForecast.map { h ->
             HourlyForecast(
                 time = h.time,
-                temperatureCelsius = h.temperature.toInt(),
-                humidityPercent = h.relativeHumidity.toInt(),
-                feelsLikeCelsius = (h.apparentTemperature ?: h.temperature).toInt(),
-                windSpeedKmh = h.windSpeed?.toInt(),
+                temperatureCelsius = h.temperature.roundToInt(),
+                humidityPercent = h.relativeHumidity.roundToInt(),
+                feelsLikeCelsius = (h.apparentTemperature ?: h.temperature).roundToInt(),
+                windSpeedKmh = h.windSpeed?.roundToInt(),
                 riskLevel = RiskLevel.fromDisplayName(h.heatRiskLevel),
                 heatIndexScore = h.heatIndexScore
             )

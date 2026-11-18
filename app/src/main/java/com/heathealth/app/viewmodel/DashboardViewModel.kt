@@ -170,12 +170,13 @@ class DashboardViewModel @JvmOverloads constructor(
         _uiState.value = _uiState.value.copy(
             latitude = latitude,
             longitude = longitude,
-            locationLabel = label
+            locationLabel = label,
+            isLoading = true
         )
         viewModelScope.launch {
             userPrefsRepository.updateLocation(latitude, longitude, label)
         }
-        loadData(latitude, longitude, label)
+        loadData(latitude, longitude, label, isRefresh = true)
     }
 
     fun loadSampleData() {

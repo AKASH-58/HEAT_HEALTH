@@ -7,14 +7,27 @@ import retrofit2.converter.gson.GsonConverterFactory
 import java.util.concurrent.TimeUnit
 
 /**
- * Development Network Configuration for HeatHealth Local Backend Integration.
- * Provides multi-endpoint candidate fallback logic (USB Reverse, Wi-Fi IP, and Emulator Loopback).
+ * Development & Production Network Configuration for HeatHealth Backend Integration.
+ * Provides multi-endpoint candidate fallback logic (USB Reverse, Wi-Fi IP, Emulator Loopback, and Cloud Production).
  */
 object BackendApiConfig {
     const val USB_REVERSE_BASE_URL = "http://127.0.0.1:8000/"
     const val EMULATOR_BASE_URL = "http://10.0.2.2:8000/"
-    const val PHONE_WIFI_BASE_URL = "http://10.92.1.9:8000/"
+    const val PHONE_WIFI_BASE_URL = "http://10.200.1.251:8000/"
+    const val HOTSPOT_BASE_URL = "http://192.168.137.1:8000/"
+
+    /**
+     * Render Production Cloud Deployment Base URL (HTTPS).
+     * Replace with your actual deployed Render URL e.g. "https://heathealth-backend.onrender.com/"
+     */
+    const val PRODUCTION_BASE_URL = "https://heathealth-backend.onrender.com/"
+
     const val HEALTH_ENDPOINT = "health"
+
+    /**
+     * Toggle to force production cloud endpoint over local development candidate fallback.
+     */
+    var isProductionMode: Boolean = false
 
     fun isEmulator(): Boolean {
         return try {
@@ -43,10 +56,20 @@ object BackendApiConfig {
     }
 
     fun getCandidateBaseUrls(): List<String> {
-        return if (isEmulator()) {
-            listOf(EMULATOR_BASE_URL, USB_REVERSE_BASE_URL, PHONE_WIFI_BASE_URL)
+        if (isProductionMode && PRODUCTION_BASE_URL.isNotBlank()) {
+            return listOf(PRODUCTION_BASE_URL)
+        }
+
+        val devUrls = if (isEmulator()) {
+            listOf(EMULATOR_BASE_URL, USB_REVERSE_BASE_URL, PHONE_WIFI_BASE_URL, HOTSPOT_BASE_URL)
         } else {
-            listOf(USB_REVERSE_BASE_URL, PHONE_WIFI_BASE_URL, EMULATOR_BASE_URL)
+            listOf(USB_REVERSE_BASE_URL, PHONE_WIFI_BASE_URL, HOTSPOT_BASE_URL, EMULATOR_BASE_URL)
+        }
+
+        return if (PRODUCTION_BASE_URL.isNotBlank() && !PRODUCTION_BASE_URL.contains("your-render-app-name")) {
+            listOf(PRODUCTION_BASE_URL) + devUrls
+        } else {
+            devUrls
         }
     }
 

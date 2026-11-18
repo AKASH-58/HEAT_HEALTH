@@ -138,7 +138,31 @@ fun MainScreen(
                     },
                     onNavigateToAlerts = {
                         navController.navigate("alerts")
+                    },
+                    onNavigateToAcademicWellbeing = {
+                        navController.navigate("academic_wellbeing")
+                    },
+                    onNavigateToEarlyWarningDashboard = {
+                        navController.navigate("early_warning_dashboard")
+                    },
+                    onNavigateToInterventions = {
+                        navController.navigate("personalized_interventions")
                     }
+                )
+            }
+            composable("academic_wellbeing") {
+                AcademicWellbeingScreen(
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
+            composable("early_warning_dashboard") {
+                EarlyWarningDashboardScreen(
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
+            composable("personalized_interventions") {
+                PersonalizedInterventionsScreen(
+                    onNavigateBack = { navController.popBackStack() }
                 )
             }
             composable("risk_history") {

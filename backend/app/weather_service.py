@@ -1,3 +1,4 @@
+import os
 import math
 import time
 import logging
@@ -14,7 +15,7 @@ class WeatherService:
     Communicates with the Open-Meteo API to fetch current weather and hourly forecasts.
     Enforces strict coordinate validation, TTL caching, timeouts, and missing value preservation.
     """
-    BASE_URL = "https://api.open-meteo.com/v1/forecast"
+    BASE_URL = os.getenv("OPEN_METEO_BASE_URL", "https://api.open-meteo.com/v1/forecast")
     CACHE_TTL_SECONDS = 300  # 5 minutes cache
 
     def __init__(self, timeout_seconds: float = 5.0):

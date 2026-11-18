@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: heathealth-backend
+    env: python
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    autoDeploy: true
+    envVars:
+      - key: PORT
+        value: "8000"
+      - key: ENVIRONMENT
+        value: "production"
+      - key: CORS_ORIGINS
+        value: "*"
+      - key: OPEN_METEO_BASE_URL
+        value: "https://api.open-meteo.com/v1/forecast"
+      - key: LOG_LEVEL
+        value: "INFO"

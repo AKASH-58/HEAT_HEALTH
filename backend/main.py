@@ -38,7 +38,7 @@ from app.weather_service import WeatherService
 from app.heat_risk_engine import BaselineHeatRiskEngine
 from app.ml_pipeline import MLPipeline, MLRiskPredictor
 
-logging.basicConfig(level=logging.INFO)
+logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
 logger = logging.getLogger("heathealth-backend")
 
 app = FastAPI(
@@ -47,9 +47,12 @@ app = FastAPI(
     version="1.0.0"
 )
 
+cors_origins_env = os.getenv("CORS_ORIGINS", "*")
+origins = [origin.strip() for origin in cors_origins_env.split(",") if origin.strip()]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -828,7 +831,8 @@ def load_persisted_alerts():
         try:
             with open(ALERTS_PERSIST_FILE, "r", encoding="utf-8") as f:
                 raw_list = json.load(f)
-                return [AlertLogModel(**item) for item in raw_list]
+                if raw_list and len(raw_list) > 0:
+                    return [AlertLogModel(**item) for item in raw_list]
         except Exception as e:
             logger.warning(f"Malformed or unreadable alert history file ({e}). Recovering defaults.")
             try:
@@ -1075,24 +1079,6 @@ async def evaluate_alert(req: AlertEvaluationRequest):
         reason=f"Risk level ({current_risk}) met or exceeded threshold ({req.user_threshold}) and passed cooldown rules."
     )
 
-    return AlertEvaluationResponse(
-        should_alert=True,
-        risk_level=current_risk,
-        title=title,
-        message=msg,
-        recommendations=[RecommendationModel(**r) for r in assessment["recommendations"]],
-        reason=f"Risk level ({current_risk}) met or exceeded threshold ({req.user_threshold}) and passed cooldown rules."
-    )
-
-    return AlertEvaluationResponse(
-        should_alert=True,
-        risk_level=current_risk,
-        title=title,
-        message=msg,
-        recommendations=[RecommendationModel(**r) for r in assessment["recommendations"]],
-        reason=f"Risk level ({current_risk}) met or exceeded threshold ({req.user_threshold}) and state changed."
-    )
-
 @app.get("/api/v1/alerts/forecast", response_model=UpcomingForecastResponse)
 async def get_upcoming_forecast(
     latitude: float = Query(..., ge=-90.0, le=90.0),
@@ -1171,6 +1157,13 @@ async def register_device_token(req: DeviceTokenRequest):
         status="success",
         message=f"Device token successfully registered ({len(REGISTERED_DEVICE_TOKENS)} active tokens)."
     )
+
+if __name__ == "__main__":
+    import uvicorn
+    port = int(os.getenv("PORT", 8000))
+    host = os.getenv("HOST", "0.0.0.0")
+    uvicorn.run("main:app", host=host, port=port, reload=False)
+
 
 
 
