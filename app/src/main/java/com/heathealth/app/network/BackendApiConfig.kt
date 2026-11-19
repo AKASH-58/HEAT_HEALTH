@@ -18,16 +18,16 @@ object BackendApiConfig {
 
     /**
      * Render Production Cloud Deployment Base URL (HTTPS).
-     * Replace with your actual deployed Render URL e.g. "https://heathealth-backend.onrender.com/"
+     * Set to your active deployed Render URL.
      */
-    const val PRODUCTION_BASE_URL = "https://heathealth-backend.onrender.com/"
+    const val PRODUCTION_BASE_URL = "https://heat-health.onrender.com/"
 
     const val HEALTH_ENDPOINT = "health"
 
     /**
      * Toggle to force production cloud endpoint over local development candidate fallback.
      */
-    var isProductionMode: Boolean = false
+    var isProductionMode: Boolean = true
 
     fun isEmulator(): Boolean {
         return try {
@@ -56,9 +56,8 @@ object BackendApiConfig {
     }
 
     fun getCandidateBaseUrls(): List<String> {
-        if (isProductionMode && PRODUCTION_BASE_URL.isNotBlank()) {
-            return listOf(PRODUCTION_BASE_URL)
-        }
+        val cloudUrl = PRODUCTION_BASE_URL.trim()
+        val isCloudConfigured = cloudUrl.startsWith("https://") && !cloudUrl.contains("your-render-app-name")
 
         val devUrls = if (isEmulator()) {
             listOf(EMULATOR_BASE_URL, USB_REVERSE_BASE_URL, PHONE_WIFI_BASE_URL, HOTSPOT_BASE_URL)
@@ -66,8 +65,8 @@ object BackendApiConfig {
             listOf(USB_REVERSE_BASE_URL, PHONE_WIFI_BASE_URL, HOTSPOT_BASE_URL, EMULATOR_BASE_URL)
         }
 
-        return if (PRODUCTION_BASE_URL.isNotBlank() && !PRODUCTION_BASE_URL.contains("your-render-app-name")) {
-            listOf(PRODUCTION_BASE_URL) + devUrls
+        return if (isProductionMode || isCloudConfigured) {
+            listOf(cloudUrl) + devUrls
         } else {
             devUrls
         }
@@ -79,9 +78,9 @@ object BackendApiConfig {
         val url = if (customBaseUrl.endsWith("/")) customBaseUrl else "$customBaseUrl/"
 
         val okHttpClient = OkHttpClient.Builder()
-            .connectTimeout(5, TimeUnit.SECONDS)
-            .readTimeout(10, TimeUnit.SECONDS)
-            .writeTimeout(10, TimeUnit.SECONDS)
+            .connectTimeout(30, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
+            .writeTimeout(30, TimeUnit.SECONDS)
             .build()
 
         return Retrofit.Builder()
