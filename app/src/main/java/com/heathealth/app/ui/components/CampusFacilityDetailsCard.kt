@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccessTime
@@ -41,12 +42,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.heathealth.app.data.model.CampusFacility
 import com.heathealth.app.data.model.FacilityCategory
 import com.heathealth.app.ui.theme.BorderLight
+import com.heathealth.app.ui.theme.DarkTeal
 import com.heathealth.app.ui.theme.HeatAmber
-import com.heathealth.app.ui.theme.PrimaryTeal
+import com.heathealth.app.ui.theme.HeatGreen
+import com.heathealth.app.ui.theme.HeatRed
+import com.heathealth.app.ui.theme.LightMint
+import com.heathealth.app.ui.theme.PaleAqua
 import com.heathealth.app.ui.theme.SurfaceWhite
 import com.heathealth.app.ui.theme.TextPrimary
 import com.heathealth.app.ui.theme.TextSecondary
@@ -60,31 +66,31 @@ fun CampusFacilityDetailsCard(
     val context = LocalContext.current
 
     val categoryColor = when (facility.category) {
-        FacilityCategory.DRINKING_WATER -> PrimaryTeal
-        FacilityCategory.SHADED_AREA -> Color(0xFF2E7D32)
+        FacilityCategory.DRINKING_WATER -> DarkTeal
+        FacilityCategory.SHADED_AREA -> HeatGreen
         FacilityCategory.COOL_INDOOR_SPACE -> Color(0xFF0288D1)
-        FacilityCategory.FIRST_AID -> Color(0xFFD32F2F)
+        FacilityCategory.FIRST_AID -> HeatRed
     }
 
     val statusColor = when (facility.status.lowercase()) {
-        "operational" -> Color(0xFF2E7D32)
-        "closed" -> Color(0xFFD32F2F)
+        "operational" -> HeatGreen
+        "closed" -> HeatRed
         else -> HeatAmber
     }
 
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.dp, BorderLight, RoundedCornerShape(16.dp)),
-        shape = RoundedCornerShape(16.dp),
+            .border(1.dp, BorderLight, RoundedCornerShape(24.dp)),
+        shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
-        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -98,26 +104,28 @@ fun CampusFacilityDetailsCard(
                     ) {
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
+                                .clip(CircleShape)
                                 .background(categoryColor.copy(alpha = 0.15f))
-                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
                         ) {
                             Text(
                                 text = facility.category.getLocalizedName(),
                                 style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
                                 color = categoryColor
                             )
                         }
 
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
+                                .clip(CircleShape)
                                 .background(statusColor.copy(alpha = 0.15f))
-                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
                         ) {
                             Text(
                                 text = facility.status.uppercase(),
                                 style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
                                 color = statusColor
                             )
                         }
@@ -125,45 +133,48 @@ fun CampusFacilityDetailsCard(
                         if (facility.isVerified) {
                             Row(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(Color(0xFF2E7D32).copy(alpha = 0.15f))
-                                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                                    .clip(CircleShape)
+                                    .background(HeatGreen.copy(alpha = 0.15f))
+                                    .padding(horizontal = 8.dp, vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.CheckCircle,
                                     contentDescription = "Verified",
-                                    tint = Color(0xFF2E7D32),
+                                    tint = HeatGreen,
                                     modifier = Modifier.size(12.dp)
                                 )
                                 Text(
                                     text = "VERIFIED",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = Color(0xFF2E7D32)
+                                    fontWeight = FontWeight.Bold,
+                                    color = HeatGreen
                                 )
                             }
                         } else {
                             Box(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                                    .clip(CircleShape)
+                                    .background(LightMint)
+                                    .padding(horizontal = 8.dp, vertical = 4.dp)
                             ) {
                                 Text(
                                     text = "COMMUNITY REPORTED",
                                     style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
                                     color = TextSecondary
                                 )
                             }
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
 
                     Text(
                         text = facility.name,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
                         color = TextPrimary
                     )
                 }
@@ -171,12 +182,16 @@ fun CampusFacilityDetailsCard(
                 if (onDismiss != null) {
                     IconButton(
                         onClick = onDismiss,
-                        modifier = Modifier.size(24.dp)
+                        modifier = Modifier
+                            .size(32.dp)
+                            .clip(CircleShape)
+                            .background(LightMint)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = "Close",
-                            tint = TextSecondary
+                            tint = TextSecondary,
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                 }
@@ -190,17 +205,18 @@ fun CampusFacilityDetailsCard(
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Icon(
                     imageVector = Icons.Default.LocationOn,
                     contentDescription = null,
-                    tint = PrimaryTeal,
-                    modifier = Modifier.size(16.dp)
+                    tint = DarkTeal,
+                    modifier = Modifier.size(18.dp)
                 )
                 Text(
                     text = facility.buildingLocation,
                     style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.Medium,
                     color = TextPrimary
                 )
             }
@@ -208,13 +224,13 @@ fun CampusFacilityDetailsCard(
             if (facility.openingHours != null) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.AccessTime,
                         contentDescription = null,
                         tint = TextSecondary,
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(18.dp)
                     )
                     Text(
                         text = "Hours: ${facility.openingHours}",
@@ -227,13 +243,13 @@ fun CampusFacilityDetailsCard(
             if (facility.accessibilityInfo != null) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Accessible,
                         contentDescription = null,
                         tint = TextSecondary,
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(18.dp)
                     )
                     Text(
                         text = facility.accessibilityInfo,
@@ -246,13 +262,13 @@ fun CampusFacilityDetailsCard(
             if (facility.contactInfo != null) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Call,
                         contentDescription = null,
                         tint = TextSecondary,
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(18.dp)
                     )
                     Text(
                         text = facility.contactInfo,
@@ -262,36 +278,33 @@ fun CampusFacilityDetailsCard(
                 }
             }
 
-            Text(
-                text = "Campus Cool Spot",
-                style = MaterialTheme.typography.labelSmall,
-                color = TextSecondary
-            )
-
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Button(
                     onClick = { openDirectionsIntent(context, facility) },
-                    modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryTeal),
-                    shape = RoundedCornerShape(10.dp)
+                    modifier = Modifier.weight(1f).height(48.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = DarkTeal),
+                    shape = CircleShape
                 ) {
                     Icon(
                         imageVector = Icons.Default.Directions,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp)
                     )
-                    Spacer(modifier = Modifier.size(4.dp))
-                    Text("Directions")
+                    Spacer(modifier = Modifier.size(6.dp))
+                    Text("Directions", fontWeight = FontWeight.Bold)
                 }
 
                 if (onReportProblemClicked != null) {
                     OutlinedButton(
                         onClick = onReportProblemClicked,
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(10.dp)
+                        modifier = Modifier.weight(1f).height(48.dp),
+                        shape = CircleShape,
+                        colors = ButtonDefaults.outlinedButtonColors(containerColor = PaleAqua.copy(alpha = 0.5f), contentColor = DarkTeal)
                     ) {
                         Icon(
                             imageVector = Icons.Default.ReportProblem,
@@ -299,8 +312,8 @@ fun CampusFacilityDetailsCard(
                             tint = HeatAmber,
                             modifier = Modifier.size(18.dp)
                         )
-                        Spacer(modifier = Modifier.size(4.dp))
-                        Text("Report Issue")
+                        Spacer(modifier = Modifier.size(6.dp))
+                        Text("Report Issue", fontWeight = FontWeight.Bold)
                     }
                 }
             }

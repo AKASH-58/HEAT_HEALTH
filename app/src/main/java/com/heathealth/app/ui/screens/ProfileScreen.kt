@@ -64,8 +64,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.heathealth.app.R
 import com.heathealth.app.ui.components.HeatHealthLogo
 import com.heathealth.app.ui.theme.BorderLight
-import com.heathealth.app.ui.theme.PrimaryTeal
-import com.heathealth.app.ui.theme.PrimaryTealLight
+import com.heathealth.app.ui.theme.DarkTeal
+import com.heathealth.app.ui.theme.LightMint
+import com.heathealth.app.ui.theme.PaleAqua
+import com.heathealth.app.ui.theme.SoftMint
 import com.heathealth.app.ui.theme.SurfaceWhite
 import com.heathealth.app.ui.theme.TextPrimary
 import com.heathealth.app.ui.theme.TextSecondary
@@ -93,14 +95,14 @@ fun ProfileScreen(
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        containerColor = MaterialTheme.colorScheme.background
+        containerColor = SoftMint
     ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Header Area
@@ -114,16 +116,20 @@ fun ProfileScreen(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Person,
-                        contentDescription = "Profile",
-                        tint = PrimaryTeal,
+                    Box(
                         modifier = Modifier
-                            .size(42.dp)
+                            .size(44.dp)
                             .clip(CircleShape)
-                            .background(PrimaryTealLight)
-                            .padding(8.dp)
-                    )
+                            .background(PaleAqua),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Person,
+                            contentDescription = "Profile",
+                            tint = DarkTeal,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
 
                     Column {
                         Text(
@@ -143,14 +149,14 @@ fun ProfileScreen(
                 IconButton(
                     onClick = onNavigateToAlerts,
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(42.dp)
                         .clip(CircleShape)
-                        .background(PrimaryTealLight)
+                        .background(PaleAqua)
                 ) {
                     Icon(
                         imageVector = Icons.Default.NotificationsActive,
                         contentDescription = stringResource(R.string.smart_heat_alerts),
-                        tint = PrimaryTeal,
+                        tint = DarkTeal,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -160,14 +166,15 @@ fun ProfileScreen(
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(1.dp, PrimaryTeal, RoundedCornerShape(16.dp)),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = PrimaryTealLight.copy(alpha = 0.35f))
+                    .border(1.dp, BorderLight, RoundedCornerShape(24.dp)),
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = PaleAqua.copy(alpha = 0.5f)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
+                        .padding(18.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
@@ -175,7 +182,7 @@ fun ProfileScreen(
                         modifier = Modifier
                             .size(56.dp)
                             .clip(CircleShape)
-                            .background(PrimaryTeal),
+                            .background(DarkTeal),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
@@ -197,8 +204,8 @@ fun ProfileScreen(
                         Text(
                             text = uiState.activityType,
                             style = MaterialTheme.typography.bodySmall,
-                            color = PrimaryTeal,
-                            fontWeight = FontWeight.Medium
+                            color = DarkTeal,
+                            fontWeight = FontWeight.Bold
                         )
                     }
                 }
@@ -208,19 +215,20 @@ fun ProfileScreen(
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(1.dp, BorderLight, RoundedCornerShape(16.dp)),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = SurfaceWhite)
+                    .border(1.dp, BorderLight, RoundedCornerShape(24.dp)),
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
+                        .padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text(
                         text = "Personal Details",
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         color = TextPrimary
                     )
@@ -230,10 +238,10 @@ fun ProfileScreen(
                         onValueChange = { viewModel.onNicknameChanged(it) },
                         label = { Text("Display Name / Nickname") },
                         placeholder = { Text("e.g. Alex") },
-                        leadingIcon = { Icon(imageVector = Icons.Default.Person, contentDescription = null, tint = PrimaryTeal) },
+                        leadingIcon = { Icon(imageVector = Icons.Default.Person, contentDescription = null, tint = DarkTeal) },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(16.dp)
                     )
                 }
             }
@@ -242,19 +250,20 @@ fun ProfileScreen(
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(1.dp, BorderLight, RoundedCornerShape(16.dp)),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = SurfaceWhite)
+                    .border(1.dp, BorderLight, RoundedCornerShape(24.dp)),
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                        .padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     Text(
                         text = "Daily Activity Routine",
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         color = TextPrimary
                     )
@@ -264,7 +273,7 @@ fun ProfileScreen(
                         color = TextSecondary
                     )
 
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         activityTypes.forEach { type ->
                             val isSelected = type == uiState.activityType
                             Card(
@@ -273,12 +282,12 @@ fun ProfileScreen(
                                     .clickable { viewModel.onActivityTypeChanged(type) }
                                     .border(
                                         1.dp,
-                                        if (isSelected) PrimaryTeal else BorderLight,
-                                        RoundedCornerShape(12.dp)
+                                        if (isSelected) DarkTeal else BorderLight,
+                                        RoundedCornerShape(18.dp)
                                     ),
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(18.dp),
                                 colors = CardDefaults.cardColors(
-                                    containerColor = if (isSelected) PrimaryTealLight else SurfaceWhite
+                                    containerColor = if (isSelected) PaleAqua else LightMint
                                 )
                             ) {
                                 Row(
@@ -300,14 +309,14 @@ fun ProfileScreen(
                                                 else -> Icons.Default.DirectionsRun
                                             },
                                             contentDescription = null,
-                                            tint = if (isSelected) PrimaryTeal else TextSecondary,
+                                            tint = if (isSelected) DarkTeal else TextSecondary,
                                             modifier = Modifier.size(20.dp)
                                         )
                                         Text(
                                             text = type,
                                             style = MaterialTheme.typography.titleSmall,
                                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                            color = if (isSelected) PrimaryTeal else TextPrimary
+                                            color = if (isSelected) DarkTeal else TextPrimary
                                         )
                                     }
 
@@ -315,7 +324,7 @@ fun ProfileScreen(
                                         Icon(
                                             imageVector = Icons.Default.Check,
                                             contentDescription = "Selected",
-                                            tint = PrimaryTeal,
+                                            tint = DarkTeal,
                                             modifier = Modifier.size(20.dp)
                                         )
                                     }
@@ -330,14 +339,15 @@ fun ProfileScreen(
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(1.dp, BorderLight, RoundedCornerShape(16.dp)),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = SurfaceWhite)
+                    .border(1.dp, BorderLight, RoundedCornerShape(24.dp)),
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
+                        .padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     Row(
@@ -347,12 +357,12 @@ fun ProfileScreen(
                         Icon(
                             imageVector = Icons.Default.Language,
                             contentDescription = null,
-                            tint = PrimaryTeal,
+                            tint = DarkTeal,
                             modifier = Modifier.size(22.dp)
                         )
                         Text(
                             text = "Language Preferences",
-                            style = MaterialTheme.typography.titleMedium,
+                            style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             color = TextPrimary
                         )
@@ -380,12 +390,12 @@ fun ProfileScreen(
                                             }
                                             .border(
                                                 1.dp,
-                                                if (isSelected) PrimaryTeal else BorderLight,
-                                                RoundedCornerShape(12.dp)
+                                                if (isSelected) DarkTeal else BorderLight,
+                                                RoundedCornerShape(18.dp)
                                             ),
-                                        shape = RoundedCornerShape(12.dp),
+                                        shape = RoundedCornerShape(18.dp),
                                         colors = CardDefaults.cardColors(
-                                            containerColor = if (isSelected) PrimaryTeal else PrimaryTealLight
+                                            containerColor = if (isSelected) DarkTeal else PaleAqua
                                         )
                                     ) {
                                         Column(
@@ -399,7 +409,7 @@ fun ProfileScreen(
                                                 text = lang.nativeName,
                                                 style = MaterialTheme.typography.titleMedium,
                                                 fontWeight = FontWeight.Bold,
-                                                color = if (isSelected) SurfaceWhite else PrimaryTeal
+                                                color = if (isSelected) SurfaceWhite else DarkTeal
                                             )
                                             Text(
                                                 text = lang.englishName,
@@ -419,15 +429,16 @@ fun ProfileScreen(
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(1.dp, BorderLight, RoundedCornerShape(16.dp)),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = SurfaceWhite)
+                    .border(1.dp, BorderLight, RoundedCornerShape(24.dp)),
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                        .padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -436,12 +447,12 @@ fun ProfileScreen(
                         Icon(
                             imageVector = Icons.Default.WaterDrop,
                             contentDescription = null,
-                            tint = PrimaryTeal,
+                            tint = DarkTeal,
                             modifier = Modifier.size(22.dp)
                         )
                         Text(
                             text = "Daily Hydration Target",
-                            style = MaterialTheme.typography.titleMedium,
+                            style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             color = TextPrimary
                         )
@@ -457,17 +468,17 @@ fun ProfileScreen(
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(if (isSelected) PrimaryTeal else PrimaryTealLight)
+                                    .clip(CircleShape)
+                                    .background(if (isSelected) DarkTeal else PaleAqua)
                                     .clickable { viewModel.onHydrationTargetChanged(preset.toString()) }
-                                    .padding(vertical = 8.dp),
+                                    .padding(vertical = 10.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = "$preset mL",
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (isSelected) SurfaceWhite else PrimaryTeal
+                                    color = if (isSelected) SurfaceWhite else DarkTeal
                                 )
                             }
                         }
@@ -491,7 +502,7 @@ fun ProfileScreen(
                             }
                         },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(16.dp)
                     )
                 }
             }
@@ -500,15 +511,16 @@ fun ProfileScreen(
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(1.dp, BorderLight, RoundedCornerShape(16.dp)),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = SurfaceWhite)
+                    .border(1.dp, BorderLight, RoundedCornerShape(24.dp)),
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                        .padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -518,7 +530,7 @@ fun ProfileScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "Hydration Reminders",
-                                style = MaterialTheme.typography.titleMedium,
+                                style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = TextPrimary
                             )
@@ -534,7 +546,7 @@ fun ProfileScreen(
                             onCheckedChange = { viewModel.onRemindersToggled(it) },
                             colors = SwitchDefaults.colors(
                                 checkedThumbColor = SurfaceWhite,
-                                checkedTrackColor = PrimaryTeal
+                                checkedTrackColor = DarkTeal
                             )
                         )
                     }
@@ -555,16 +567,16 @@ fun ProfileScreen(
                                 val isSelected = uiState.reminderFrequencyHours == hours
                                 Box(
                                     modifier = Modifier
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(if (isSelected) PrimaryTeal else PrimaryTealLight)
+                                        .clip(CircleShape)
+                                        .background(if (isSelected) DarkTeal else PaleAqua)
                                         .clickable { viewModel.onReminderFrequencyChanged(hours) }
-                                        .padding(horizontal = 14.dp, vertical = 8.dp)
+                                        .padding(horizontal = 16.dp, vertical = 8.dp)
                                 ) {
                                     Text(
                                         text = "Every $hours hr${if (hours > 1) "s" else ""}",
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.Bold,
-                                        color = if (isSelected) SurfaceWhite else PrimaryTeal
+                                        color = if (isSelected) SurfaceWhite else DarkTeal
                                     )
                                 }
                             }
@@ -577,15 +589,15 @@ fun ProfileScreen(
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(1.dp, BorderLight, RoundedCornerShape(12.dp)),
-                shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                    .border(1.dp, BorderLight, RoundedCornerShape(18.dp)),
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = LightMint)
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        .padding(14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.Top
                 ) {
                     Icon(
@@ -612,9 +624,9 @@ fun ProfileScreen(
                     onClick = { viewModel.saveProfile() },
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryTeal),
-                    shape = RoundedCornerShape(12.dp)
+                        .height(50.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = DarkTeal),
+                    shape = CircleShape
                 ) {
                     Icon(imageVector = Icons.Default.Save, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
@@ -623,8 +635,9 @@ fun ProfileScreen(
 
                 OutlinedButton(
                     onClick = { viewModel.resetToDefaults() },
-                    modifier = Modifier.height(48.dp),
-                    shape = RoundedCornerShape(12.dp)
+                    modifier = Modifier.height(50.dp),
+                    shape = CircleShape,
+                    colors = ButtonDefaults.outlinedButtonColors(containerColor = PaleAqua, contentColor = DarkTeal)
                 ) {
                     Icon(imageVector = Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
@@ -636,21 +649,22 @@ fun ProfileScreen(
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(1.dp, BorderLight, RoundedCornerShape(16.dp)),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = SurfaceWhite)
+                    .border(1.dp, BorderLight, RoundedCornerShape(24.dp)),
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
+                        .padding(18.dp),
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     HeatHealthLogo(
                         modifier = Modifier
                             .size(52.dp)
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(14.dp))
                     )
 
                     Column {
@@ -666,19 +680,18 @@ fun ProfileScreen(
                             )
                             Box(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(4.dp))
-                                    .background(PrimaryTealLight)
-                                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                                    .clip(CircleShape)
+                                    .background(PaleAqua)
+                                    .padding(horizontal = 8.dp, vertical = 2.dp)
                             ) {
                                 Text(
-                                    text = "v1.0.0",
+                                    text = "v1.0",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = PrimaryTeal,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.Bold,
+                                    color = DarkTeal
                                 )
                             }
                         }
-
                         Text(
                             text = "Heat-Health Risk Prediction & Early Warning System",
                             style = MaterialTheme.typography.bodySmall,
@@ -688,7 +701,7 @@ fun ProfileScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(20.dp))
         }
     }
 }

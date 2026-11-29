@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Thermostat
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.AlertDialog
@@ -39,6 +40,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -62,12 +64,14 @@ import com.heathealth.app.R
 import com.heathealth.app.data.local.entity.HeatRiskLogEntity
 import com.heathealth.app.data.model.RiskLevel
 import com.heathealth.app.ui.theme.BorderLight
+import com.heathealth.app.ui.theme.DarkTeal
 import com.heathealth.app.ui.theme.HeatAmber
 import com.heathealth.app.ui.theme.HeatGreen
 import com.heathealth.app.ui.theme.HeatOrange
 import com.heathealth.app.ui.theme.HeatRed
-import com.heathealth.app.ui.theme.PrimaryTeal
-import com.heathealth.app.ui.theme.PrimaryTealLight
+import com.heathealth.app.ui.theme.LightMint
+import com.heathealth.app.ui.theme.PaleAqua
+import com.heathealth.app.ui.theme.SoftMint
 import com.heathealth.app.ui.theme.SurfaceWhite
 import com.heathealth.app.ui.theme.TextPrimary
 import com.heathealth.app.ui.theme.TextSecondary
@@ -77,8 +81,6 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-
-import androidx.compose.material.icons.filled.NotificationsActive
 
 @Composable
 fun RiskHistoryScreen(
@@ -93,70 +95,76 @@ fun RiskHistoryScreen(
     var showClearConfirm by remember { mutableStateOf(false) }
     var deleteCandidateId by remember { mutableStateOf<Long?>(null) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-    ) {
-        // Top Bar
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(SurfaceWhite)
-                .padding(horizontal = 8.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
+    Scaffold(
+        containerColor = SoftMint,
+        topBar = {
             Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(SurfaceWhite)
+                    .padding(horizontal = 8.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.weight(1f)
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                IconButton(onClick = onNavigateBack) {
-                    Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Navigate Back", tint = PrimaryTeal)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    IconButton(
+                        onClick = onNavigateBack,
+                        modifier = Modifier.size(40.dp).clip(CircleShape).background(PaleAqua)
+                    ) {
+                        Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Navigate Back", tint = DarkTeal, modifier = Modifier.size(20.dp))
+                    }
+
+                    Column {
+                        Text(
+                            text = stringResource(R.string.historical_analytics_title),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = TextPrimary
+                        )
+                        Text(
+                            text = stringResource(R.string.historical_analytics_sub),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextSecondary
+                        )
+                    }
                 }
 
-                Column {
-                    Text(
-                        text = stringResource(R.string.historical_analytics_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = TextPrimary
-                    )
-                    Text(
-                        text = stringResource(R.string.historical_analytics_sub),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary
-                    )
-                }
-            }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    IconButton(
+                        onClick = onNavigateToAlerts,
+                        modifier = Modifier.size(40.dp).clip(CircleShape).background(PaleAqua)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.NotificationsActive,
+                            contentDescription = stringResource(R.string.smart_heat_alerts),
+                            tint = DarkTeal,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
 
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                IconButton(onClick = onNavigateToAlerts) {
-                    Icon(
-                        imageVector = Icons.Default.NotificationsActive,
-                        contentDescription = stringResource(R.string.smart_heat_alerts),
-                        tint = PrimaryTeal
-                    )
-                }
-
-                if (historyLogs.isNotEmpty()) {
-                    IconButton(onClick = { showClearConfirm = true }) {
-                        Icon(imageVector = Icons.Default.Delete, contentDescription = "Clear History", tint = TextSecondary)
+                    if (historyLogs.isNotEmpty()) {
+                        IconButton(
+                            onClick = { showClearConfirm = true },
+                            modifier = Modifier.size(40.dp).clip(CircleShape).background(LightMint)
+                        ) {
+                            Icon(imageVector = Icons.Default.Delete, contentDescription = "Clear History", tint = TextSecondary, modifier = Modifier.size(18.dp))
+                        }
                     }
                 }
             }
         }
-
-        HorizontalDivider(color = BorderLight)
-
-        // Main Content
+    ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -176,8 +184,8 @@ fun RiskHistoryScreen(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (isSelected) PrimaryTeal else PrimaryTealLight)
+                            .clip(CircleShape)
+                            .background(if (isSelected) DarkTeal else PaleAqua)
                             .clickable { viewModel.selectPeriod(period) }
                             .padding(vertical = 10.dp),
                         contentAlignment = Alignment.Center
@@ -185,8 +193,8 @@ fun RiskHistoryScreen(
                         Text(
                             text = periodText,
                             style = MaterialTheme.typography.labelMedium,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                            color = if (isSelected) SurfaceWhite else PrimaryTeal
+                            fontWeight = FontWeight.Bold,
+                            color = if (isSelected) SurfaceWhite else DarkTeal
                         )
                     }
                 }
@@ -206,7 +214,7 @@ fun RiskHistoryScreen(
             ) {
                 Text(
                     text = "Historical Prediction Records",
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = TextPrimary
                 )
@@ -228,6 +236,8 @@ fun RiskHistoryScreen(
                     )
                 }
             }
+
+            Spacer(modifier = Modifier.height(20.dp))
         }
     }
 
@@ -235,6 +245,8 @@ fun RiskHistoryScreen(
     if (showClearConfirm) {
         AlertDialog(
             onDismissRequest = { showClearConfirm = false },
+            shape = RoundedCornerShape(28.dp),
+            containerColor = SurfaceWhite,
             icon = { Icon(imageVector = Icons.Default.Delete, contentDescription = null, tint = HeatRed) },
             title = { Text(text = "Clear Risk History?", fontWeight = FontWeight.Bold) },
             text = { Text(text = "Are you sure you want to delete all recorded heat-risk prediction history? This action cannot be undone.", style = MaterialTheme.typography.bodyMedium) },
@@ -244,14 +256,15 @@ fun RiskHistoryScreen(
                         showClearConfirm = false
                         viewModel.clearAllLogs()
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = HeatRed)
+                    colors = ButtonDefaults.buttonColors(containerColor = HeatRed),
+                    shape = CircleShape
                 ) {
                     Text(text = "Clear All", color = SurfaceWhite, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showClearConfirm = false }) {
-                    Text(text = "Cancel", color = TextSecondary)
+                    Text(text = "Cancel", color = TextSecondary, fontWeight = FontWeight.Bold)
                 }
             }
         )
@@ -262,6 +275,8 @@ fun RiskHistoryScreen(
         val candidateId = deleteCandidateId!!
         AlertDialog(
             onDismissRequest = { deleteCandidateId = null },
+            shape = RoundedCornerShape(28.dp),
+            containerColor = SurfaceWhite,
             title = { Text(text = "Delete Record?", fontWeight = FontWeight.Bold) },
             text = { Text(text = "Remove this prediction record from history?", style = MaterialTheme.typography.bodyMedium) },
             confirmButton = {
@@ -270,14 +285,15 @@ fun RiskHistoryScreen(
                         deleteCandidateId = null
                         viewModel.deleteLog(candidateId)
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = HeatRed)
+                    colors = ButtonDefaults.buttonColors(containerColor = HeatRed),
+                    shape = CircleShape
                 ) {
                     Text(text = "Delete", color = SurfaceWhite, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { deleteCandidateId = null }) {
-                    Text(text = "Cancel", color = TextSecondary)
+                    Text(text = "Cancel", color = TextSecondary, fontWeight = FontWeight.Bold)
                 }
             }
         )
@@ -293,24 +309,30 @@ private fun TrendsDashboardCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.dp, BorderLight, RoundedCornerShape(16.dp)),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = SurfaceWhite)
+            .border(1.dp, BorderLight, RoundedCornerShape(24.dp)),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Icon(imageVector = Icons.Default.Analytics, contentDescription = null, tint = PrimaryTeal, modifier = Modifier.size(22.dp))
+                Box(
+                    modifier = Modifier.size(36.dp).clip(CircleShape).background(PaleAqua),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(imageVector = Icons.Default.Analytics, contentDescription = null, tint = DarkTeal, modifier = Modifier.size(20.dp))
+                }
                 Text(
                     text = "Risk Trends ($periodName)",
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = TextPrimary
                 )
@@ -320,14 +342,14 @@ private fun TrendsDashboardCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(PrimaryTealLight)
-                    .padding(12.dp),
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(LightMint)
+                    .padding(14.dp),
                 horizontalArrangement = Arrangement.SpaceAround,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(text = "${summary.totalPredictions}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = PrimaryTeal)
+                    Text(text = "${summary.totalPredictions}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = DarkTeal)
                     Text(text = "Predictions", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
                 }
 
@@ -355,7 +377,7 @@ private fun TrendsDashboardCard(
                     val fraction = if (summary.totalPredictions > 0) count.toFloat() / summary.totalPredictions else 0f
                     val color = getRiskColor(level)
 
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
@@ -368,8 +390,8 @@ private fun TrendsDashboardCard(
                             progress = { fraction },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(6.dp)
-                                .clip(RoundedCornerShape(3.dp)),
+                                .height(8.dp)
+                                .clip(CircleShape),
                             color = color,
                             trackColor = BorderLight
                         )
@@ -390,15 +412,15 @@ private fun TrendsDashboardCard(
 @Composable
 private fun TimeSeriesTrendChart(logs: List<HeatRiskLogEntity>) {
     val sorted = remember(logs) { logs.sortedBy { it.timestamp } }
-    val primaryColor = PrimaryTeal
+    val primaryColor = DarkTeal
 
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(80.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .background(PrimaryTealLight.copy(alpha = 0.4f))
+                .clip(RoundedCornerShape(16.dp))
+                .background(PaleAqua.copy(alpha = 0.5f))
                 .padding(12.dp)
         ) {
             val width = size.width
@@ -451,24 +473,30 @@ private fun StudentInsightsCard(insights: List<String>) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.dp, BorderLight, RoundedCornerShape(16.dp)),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = SurfaceWhite)
+            .border(1.dp, BorderLight, RoundedCornerShape(24.dp)),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Icon(imageVector = Icons.Default.Lightbulb, contentDescription = null, tint = HeatAmber, modifier = Modifier.size(22.dp))
+                Box(
+                    modifier = Modifier.size(36.dp).clip(CircleShape).background(HeatAmber.copy(alpha = 0.15f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(imageVector = Icons.Default.Lightbulb, contentDescription = null, tint = HeatAmber, modifier = Modifier.size(20.dp))
+                }
                 Text(
                     text = "Student-Friendly Insights",
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = TextPrimary
                 )
@@ -476,10 +504,15 @@ private fun StudentInsightsCard(insights: List<String>) {
 
             insights.forEach { insight ->
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.Top
                 ) {
-                    Icon(imageVector = Icons.Default.Info, contentDescription = null, tint = PrimaryTeal, modifier = Modifier.size(16.dp))
+                    Box(
+                        modifier = Modifier.size(20.dp).clip(CircleShape).background(PaleAqua),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(imageVector = Icons.Default.Info, contentDescription = null, tint = DarkTeal, modifier = Modifier.size(12.dp))
+                    }
                     Text(text = insight, style = MaterialTheme.typography.bodySmall, color = TextPrimary)
                 }
             }
@@ -509,15 +542,16 @@ private fun HistoryRecordCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.dp, BorderLight, RoundedCornerShape(14.dp)),
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = SurfaceWhite)
+            .border(1.dp, BorderLight, RoundedCornerShape(20.dp)),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -530,9 +564,9 @@ private fun HistoryRecordCard(
                 ) {
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
+                            .clip(CircleShape)
                             .background(riskColor)
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                            .padding(horizontal = 10.dp, vertical = 4.dp)
                     ) {
                         Text(text = "${riskLevel.displayName} Risk", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = SurfaceWhite)
                     }
@@ -542,8 +576,11 @@ private fun HistoryRecordCard(
                     }
                 }
 
-                IconButton(onClick = onDelete, modifier = Modifier.size(24.dp)) {
-                    Icon(imageVector = Icons.Default.Delete, contentDescription = "Delete record", tint = TextSecondary, modifier = Modifier.size(18.dp))
+                IconButton(
+                    onClick = onDelete,
+                    modifier = Modifier.size(32.dp).clip(CircleShape).background(LightMint)
+                ) {
+                    Icon(imageVector = Icons.Default.Delete, contentDescription = "Delete record", tint = HeatRed, modifier = Modifier.size(16.dp))
                 }
             }
 
@@ -557,7 +594,7 @@ private fun HistoryRecordCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Icon(imageVector = Icons.Default.LocationOn, contentDescription = null, tint = PrimaryTeal, modifier = Modifier.size(16.dp))
+                    Icon(imageVector = Icons.Default.LocationOn, contentDescription = null, tint = DarkTeal, modifier = Modifier.size(16.dp))
                     Text(text = log.locationLabel, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = TextPrimary)
                 }
 
@@ -574,23 +611,23 @@ private fun HistoryRecordCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(PrimaryTealLight.copy(alpha = 0.5f))
-                    .padding(8.dp),
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(LightMint)
+                    .padding(10.dp),
                 horizontalArrangement = Arrangement.SpaceAround,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Icon(imageVector = Icons.Default.Thermostat, contentDescription = null, tint = PrimaryTeal, modifier = Modifier.size(14.dp))
+                    Icon(imageVector = Icons.Default.Thermostat, contentDescription = null, tint = DarkTeal, modifier = Modifier.size(14.dp))
                     Text(text = "Temp: ${log.temperatureCelsius}°C", style = MaterialTheme.typography.labelSmall, color = TextPrimary)
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Icon(imageVector = Icons.Default.WaterDrop, contentDescription = null, tint = PrimaryTeal, modifier = Modifier.size(14.dp))
+                    Icon(imageVector = Icons.Default.WaterDrop, contentDescription = null, tint = DarkTeal, modifier = Modifier.size(14.dp))
                     Text(text = "Humidity: ${log.humidityPercent}%", style = MaterialTheme.typography.labelSmall, color = TextPrimary)
                 }
 
-                Text(text = "Feels Like: ${log.feelsLikeCelsius}°C", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = PrimaryTeal)
+                Text(text = "Feels Like: ${log.feelsLikeCelsius}°C", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = DarkTeal)
             }
         }
     }
@@ -601,8 +638,8 @@ private fun EmptyHistoryCard(periodName: String) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.dp, BorderLight, RoundedCornerShape(16.dp)),
-        shape = RoundedCornerShape(16.dp),
+            .border(1.dp, BorderLight, RoundedCornerShape(24.dp)),
+        shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = SurfaceWhite)
     ) {
         Column(
@@ -634,6 +671,6 @@ private fun getRiskColor(level: RiskLevel): Color {
         RiskLevel.MODERATE -> HeatAmber
         RiskLevel.HIGH -> HeatOrange
         RiskLevel.EXTREME -> HeatRed
-        else -> PrimaryTeal
+        else -> DarkTeal
     }
 }

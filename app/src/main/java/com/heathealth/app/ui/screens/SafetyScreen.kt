@@ -52,7 +52,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ScrollableTabRow
-import androidx.compose.material3.Surface
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
@@ -78,12 +78,14 @@ import com.heathealth.app.R
 import com.heathealth.app.data.model.RiskLevel
 import com.heathealth.app.ui.components.getLocalizedName
 import com.heathealth.app.ui.theme.BorderLight
+import com.heathealth.app.ui.theme.DarkTeal
 import com.heathealth.app.ui.theme.HeatAmber
 import com.heathealth.app.ui.theme.HeatGreen
 import com.heathealth.app.ui.theme.HeatOrange
 import com.heathealth.app.ui.theme.HeatRed
-import com.heathealth.app.ui.theme.PrimaryTeal
-import com.heathealth.app.ui.theme.PrimaryTealLight
+import com.heathealth.app.ui.theme.LightMint
+import com.heathealth.app.ui.theme.PaleAqua
+import com.heathealth.app.ui.theme.SoftMint
 import com.heathealth.app.ui.theme.SurfaceWhite
 import com.heathealth.app.ui.theme.TextPrimary
 import com.heathealth.app.ui.theme.TextSecondary
@@ -120,110 +122,110 @@ fun SafetyScreen(
     var editPersonalPhone by remember { mutableStateOf(emergencyContacts.personalContactPhone) }
     var editError by remember { mutableStateOf<String?>(null) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-    ) {
-        // Header Area
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(SurfaceWhite)
-                .padding(top = 16.dp, start = 16.dp, end = 16.dp, bottom = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+    Scaffold(
+        containerColor = SoftMint,
+        topBar = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(SurfaceWhite)
+                    .padding(top = 16.dp, start = 16.dp, end = 16.dp, bottom = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.HealthAndSafety,
-                        contentDescription = "Safety Center",
-                        tint = PrimaryTeal,
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .background(PrimaryTealLight)
-                            .padding(10.dp)
-                    )
-
-                    Column {
-                        Text(
-                            text = stringResource(R.string.student_heat_safety_center),
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = TextPrimary
-                        )
-                        Text(
-                            text = stringResource(R.string.student_heat_safety_center_sub),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TextSecondary
-                        )
-                    }
-                }
-
-                IconButton(
-                    onClick = onNavigateToAlerts,
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(PrimaryTealLight)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.NotificationsActive,
-                        contentDescription = stringResource(R.string.smart_heat_alerts),
-                        tint = PrimaryTeal,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
-
-            // Scrollable Tab Row with 16dp edge padding
-            ScrollableTabRow(
-                selectedTabIndex = selectedTabIndex,
-                containerColor = SurfaceWhite,
-                contentColor = PrimaryTeal,
-                edgePadding = 16.dp,
-                indicator = { tabPositions ->
-                    if (selectedTabIndex < tabPositions.size) {
-                        TabRowDefaults.SecondaryIndicator(
-                            modifier = Modifier.tabIndicatorOffset(tabPositions[selectedTabIndex]),
-                            color = PrimaryTeal
-                        )
-                    }
-                }
-            ) {
-                tabs.forEachIndexed { index, title ->
-                    Tab(
-                        selected = selectedTabIndex == index,
-                        onClick = { selectedTabIndex = index },
-                        text = {
-                            Text(
-                                text = title,
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = if (selectedTabIndex == index) FontWeight.Bold else FontWeight.Medium,
-                                color = if (selectedTabIndex == index) PrimaryTeal else TextSecondary,
-                                modifier = Modifier.padding(vertical = 4.dp)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(CircleShape)
+                                .background(PaleAqua),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.HealthAndSafety,
+                                contentDescription = "Safety Center",
+                                tint = DarkTeal,
+                                modifier = Modifier.size(22.dp)
                             )
                         }
-                    )
+
+                        Column {
+                            Text(
+                                text = stringResource(R.string.student_heat_safety_center),
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = TextPrimary
+                            )
+                            Text(
+                                text = stringResource(R.string.student_heat_safety_center_sub),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TextSecondary
+                            )
+                        }
+                    }
+
+                    IconButton(
+                        onClick = onNavigateToAlerts,
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(CircleShape)
+                            .background(PaleAqua)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.NotificationsActive,
+                            contentDescription = stringResource(R.string.smart_heat_alerts),
+                            tint = DarkTeal,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+
+                // Scrollable Tab Row with 16dp edge padding
+                ScrollableTabRow(
+                    selectedTabIndex = selectedTabIndex,
+                    containerColor = SurfaceWhite,
+                    contentColor = DarkTeal,
+                    edgePadding = 16.dp,
+                    indicator = { tabPositions ->
+                        if (selectedTabIndex < tabPositions.size) {
+                            TabRowDefaults.SecondaryIndicator(
+                                modifier = Modifier.tabIndicatorOffset(tabPositions[selectedTabIndex]),
+                                color = DarkTeal
+                            )
+                        }
+                    }
+                ) {
+                    tabs.forEachIndexed { index, title ->
+                        Tab(
+                            selected = selectedTabIndex == index,
+                            onClick = { selectedTabIndex = index },
+                            text = {
+                                Text(
+                                    text = title,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = if (selectedTabIndex == index) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (selectedTabIndex == index) DarkTeal else TextSecondary,
+                                    modifier = Modifier.padding(vertical = 4.dp)
+                                )
+                            }
+                        )
+                    }
                 }
             }
         }
-
-        HorizontalDivider(color = BorderLight)
-
-        // Main Tab Content Area
+    ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -284,6 +286,8 @@ fun SafetyScreen(
                     }
                 )
             }
+
+            Spacer(modifier = Modifier.height(20.dp))
         }
     }
 
@@ -291,7 +295,9 @@ fun SafetyScreen(
     if (callConfirmNumber != null) {
         AlertDialog(
             onDismissRequest = { callConfirmNumber = null },
-            icon = { Icon(imageVector = Icons.Default.Phone, contentDescription = null, tint = PrimaryTeal) },
+            shape = RoundedCornerShape(28.dp),
+            containerColor = SurfaceWhite,
+            icon = { Icon(imageVector = Icons.Default.Phone, contentDescription = null, tint = DarkTeal) },
             title = { Text(text = "Confirm Phone Call", fontWeight = FontWeight.Bold) },
             text = {
                 Text(
@@ -316,14 +322,15 @@ fun SafetyScreen(
                             }
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryTeal)
+                    colors = ButtonDefaults.buttonColors(containerColor = DarkTeal),
+                    shape = CircleShape
                 ) {
                     Text(text = "Call Now", color = SurfaceWhite, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { callConfirmNumber = null }) {
-                    Text(text = "Cancel", color = TextSecondary)
+                    Text(text = "Cancel", color = TextSecondary, fontWeight = FontWeight.Bold)
                 }
             }
         )
@@ -342,21 +349,22 @@ private fun SafetyGuidanceTabContent(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.dp, BorderLight, RoundedCornerShape(16.dp)),
-        shape = RoundedCornerShape(16.dp),
+            .border(1.dp, BorderLight, RoundedCornerShape(24.dp)),
+        shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(
             containerColor = if (uiState.isLiveRiskAvailable) {
                 getRiskColor(uiState.guidance.riskLevel).copy(alpha = 0.10f)
             } else {
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                LightMint
             }
-        )
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -365,7 +373,7 @@ private fun SafetyGuidanceTabContent(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Icon(
                         imageVector = if (uiState.isLiveRiskAvailable) Icons.Default.Warning else Icons.Default.Info,
@@ -379,7 +387,7 @@ private fun SafetyGuidanceTabContent(
                         } else {
                             "Heat-Safety Guidance"
                         },
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         color = TextPrimary
                     )
@@ -387,9 +395,9 @@ private fun SafetyGuidanceTabContent(
 
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(if (uiState.isLiveRiskAvailable) getRiskColor(uiState.guidance.riskLevel) else PrimaryTeal)
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                        .clip(CircleShape)
+                        .background(if (uiState.isLiveRiskAvailable) getRiskColor(uiState.guidance.riskLevel) else DarkTeal)
+                        .padding(horizontal = 10.dp, vertical = 5.dp)
                 ) {
                     Text(
                         text = if (uiState.isLiveRiskAvailable) "Active Guidance" else "Safety Protocols",
@@ -409,10 +417,10 @@ private fun SafetyGuidanceTabContent(
     }
 
     // Profile Context Selection Header & FlowRow Chips
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
             text = "Select Student Activity Context:",
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
             color = TextPrimary
         )
@@ -426,22 +434,17 @@ private fun SafetyGuidanceTabContent(
                 val isSelected = prof == uiState.selectedProfile
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .border(
-                            1.dp,
-                            if (isSelected) PrimaryTeal else BorderLight,
-                            RoundedCornerShape(10.dp)
-                        )
-                        .background(if (isSelected) PrimaryTeal else PrimaryTealLight)
+                        .clip(CircleShape)
+                        .background(if (isSelected) DarkTeal else PaleAqua)
                         .clickable { onSelectProfile(prof) }
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = prof,
                         style = MaterialTheme.typography.labelMedium,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                        color = if (isSelected) SurfaceWhite else PrimaryTeal
+                        fontWeight = FontWeight.Bold,
+                        color = if (isSelected) SurfaceWhite else DarkTeal
                     )
                 }
             }
@@ -450,7 +453,7 @@ private fun SafetyGuidanceTabContent(
 
     Text(
         text = "Tailored Activity Protocols",
-        style = MaterialTheme.typography.titleMedium,
+        style = MaterialTheme.typography.titleLarge,
         fontWeight = FontWeight.Bold,
         color = TextPrimary
     )
@@ -459,26 +462,32 @@ private fun SafetyGuidanceTabContent(
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .border(1.dp, BorderLight, RoundedCornerShape(12.dp)),
-            shape = RoundedCornerShape(12.dp),
-            colors = CardDefaults.cardColors(containerColor = SurfaceWhite)
+                .border(1.dp, BorderLight, RoundedCornerShape(20.dp)),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp),
+                    .padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Person,
-                        contentDescription = null,
-                        tint = PrimaryTeal,
-                        modifier = Modifier.size(20.dp)
-                    )
+                    Box(
+                        modifier = Modifier.size(32.dp).clip(CircleShape).background(PaleAqua),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Person,
+                            contentDescription = null,
+                            tint = DarkTeal,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                     Text(
                         text = act.activityName,
                         style = MaterialTheme.typography.titleMedium,
@@ -506,15 +515,16 @@ private fun DailyChecklistTabContent(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.dp, BorderLight, RoundedCornerShape(16.dp)),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = PrimaryTealLight)
+            .border(1.dp, BorderLight, RoundedCornerShape(24.dp)),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -523,17 +533,22 @@ private fun DailyChecklistTabContent(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Icon(imageVector = Icons.Default.ListAlt, contentDescription = null, tint = PrimaryTeal, modifier = Modifier.size(22.dp))
-                    Text(text = "Today's Safety Actions", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = TextPrimary)
+                    Box(
+                        modifier = Modifier.size(36.dp).clip(CircleShape).background(PaleAqua),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(imageVector = Icons.Default.ListAlt, contentDescription = null, tint = DarkTeal, modifier = Modifier.size(20.dp))
+                    }
+                    Text(text = "Today's Safety Actions", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = TextPrimary)
                 }
 
                 Text(
                     text = "$completedCount of $totalCount completed",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    color = PrimaryTeal
+                    color = DarkTeal
                 )
             }
 
@@ -541,10 +556,10 @@ private fun DailyChecklistTabContent(
                 progress = { progressFraction },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(8.dp)
-                    .clip(RoundedCornerShape(4.dp)),
-                color = PrimaryTeal,
-                trackColor = SurfaceWhite
+                    .height(10.dp)
+                    .clip(CircleShape),
+                color = DarkTeal,
+                trackColor = PaleAqua
             )
 
             Text(
@@ -557,7 +572,7 @@ private fun DailyChecklistTabContent(
 
     Text(
         text = "Practical Safety Checklist:",
-        style = MaterialTheme.typography.titleMedium,
+        style = MaterialTheme.typography.titleLarge,
         fontWeight = FontWeight.Bold,
         color = TextPrimary
     )
@@ -566,23 +581,24 @@ private fun DailyChecklistTabContent(
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .border(1.dp, BorderLight, RoundedCornerShape(12.dp)),
-            shape = RoundedCornerShape(12.dp),
+                .border(1.dp, BorderLight, RoundedCornerShape(18.dp)),
+            shape = RoundedCornerShape(18.dp),
             colors = CardDefaults.cardColors(
-                containerColor = if (item.isCompleted) PrimaryTealLight.copy(alpha = 0.4f) else SurfaceWhite
-            )
+                containerColor = if (item.isCompleted) PaleAqua.copy(alpha = 0.5f) else SurfaceWhite
+            ),
+            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(12.dp),
+                    .padding(14.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Checkbox(
                     checked = item.isCompleted,
                     onCheckedChange = { isChecked -> onToggleItem(item.id, isChecked) },
-                    colors = CheckboxDefaults.colors(checkedColor = PrimaryTeal)
+                    colors = CheckboxDefaults.colors(checkedColor = DarkTeal)
                 )
 
                 Column(modifier = Modifier.weight(1f)) {
@@ -611,21 +627,27 @@ private fun FirstAidTabContent(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .border(2.dp, HeatRed, RoundedCornerShape(16.dp)),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = HeatRed.copy(alpha = 0.10f))
+            .border(2.dp, HeatRed, RoundedCornerShape(24.dp)),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = HeatRed.copy(alpha = 0.10f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Icon(imageVector = Icons.Default.Warning, contentDescription = null, tint = HeatRed, modifier = Modifier.size(24.dp))
+                Box(
+                    modifier = Modifier.size(36.dp).clip(CircleShape).background(HeatRed.copy(alpha = 0.2f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(imageVector = Icons.Default.Warning, contentDescription = null, tint = HeatRed, modifier = Modifier.size(20.dp))
+                }
                 Text(
                     text = "CRITICAL MEDICAL EMERGENCY NOTICE",
                     style = MaterialTheme.typography.titleMedium,
@@ -644,10 +666,10 @@ private fun FirstAidTabContent(
             Button(
                 onClick = { onTriggerEmergencyCall("National Emergency Helpline", "112") },
                 colors = ButtonDefaults.buttonColors(containerColor = HeatRed),
-                shape = RoundedCornerShape(12.dp),
+                shape = CircleShape,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
+                    .height(50.dp)
             ) {
                 Icon(imageVector = Icons.Default.Phone, contentDescription = null, tint = SurfaceWhite, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(8.dp))
@@ -660,22 +682,28 @@ private fun FirstAidTabContent(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.dp, BorderLight, RoundedCornerShape(16.dp)),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = HeatAmber.copy(alpha = 0.08f))
+            .border(1.dp, BorderLight, RoundedCornerShape(24.dp)),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Icon(imageVector = Icons.Default.MedicalServices, contentDescription = null, tint = HeatAmber, modifier = Modifier.size(22.dp))
-                Text(text = "Heat Exhaustion (Early Warning Stage)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = TextPrimary)
+                Box(
+                    modifier = Modifier.size(36.dp).clip(CircleShape).background(HeatAmber.copy(alpha = 0.15f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(imageVector = Icons.Default.MedicalServices, contentDescription = null, tint = HeatAmber, modifier = Modifier.size(20.dp))
+                }
+                Text(text = "Heat Exhaustion (Early Warning Stage)", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = TextPrimary)
             }
 
             Text(
@@ -700,22 +728,28 @@ private fun FirstAidTabContent(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.dp, BorderLight, RoundedCornerShape(16.dp)),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = HeatRed.copy(alpha = 0.08f))
+            .border(1.dp, BorderLight, RoundedCornerShape(24.dp)),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Icon(imageVector = Icons.Default.LocalHospital, contentDescription = null, tint = HeatRed, modifier = Modifier.size(22.dp))
-                Text(text = "Suspected Heatstroke (Medical Emergency)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = TextPrimary)
+                Box(
+                    modifier = Modifier.size(36.dp).clip(CircleShape).background(HeatRed.copy(alpha = 0.15f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(imageVector = Icons.Default.LocalHospital, contentDescription = null, tint = HeatRed, modifier = Modifier.size(20.dp))
+                }
+                Text(text = "Suspected Heatstroke (Medical Emergency)", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = TextPrimary)
             }
 
             Text(
@@ -759,17 +793,18 @@ private fun EmergencyContactsTabContent(
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .border(1.dp, BorderLight, RoundedCornerShape(16.dp)),
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = SurfaceWhite)
+                .border(1.dp, BorderLight, RoundedCornerShape(24.dp)),
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Text(text = "Configure Emergency Contacts", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = TextPrimary)
+                Text(text = "Configure Emergency Contacts", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = TextPrimary)
 
                 if (editError != null) {
                     Text(text = editError, style = MaterialTheme.typography.bodySmall, color = HeatRed, fontWeight = FontWeight.Bold)
@@ -781,7 +816,7 @@ private fun EmergencyContactsTabContent(
                     label = { Text("Campus Health Center Name") },
                     placeholder = { Text("e.g. Campus Health Center") },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(16.dp)
                 )
 
                 OutlinedTextField(
@@ -790,7 +825,7 @@ private fun EmergencyContactsTabContent(
                     label = { Text("Campus Health Phone") },
                     placeholder = { Text("e.g. +91 80 1234 5678") },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(16.dp)
                 )
 
                 HorizontalDivider(color = BorderLight)
@@ -801,7 +836,7 @@ private fun EmergencyContactsTabContent(
                     label = { Text("Trusted Personal Contact Name") },
                     placeholder = { Text("e.g. Warden / Parent / Friend") },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(16.dp)
                 )
 
                 OutlinedTextField(
@@ -810,7 +845,7 @@ private fun EmergencyContactsTabContent(
                     label = { Text("Trusted Personal Phone") },
                     placeholder = { Text("e.g. +91 98765 43210") },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(16.dp)
                 )
 
                 Row(
@@ -819,13 +854,13 @@ private fun EmergencyContactsTabContent(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     TextButton(onClick = onCancelEdit) {
-                        Text(text = "Cancel", color = TextSecondary)
+                        Text(text = "Cancel", color = TextSecondary, fontWeight = FontWeight.Bold)
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Button(
                         onClick = onSave,
-                        colors = ButtonDefaults.buttonColors(containerColor = PrimaryTeal),
-                        shape = RoundedCornerShape(12.dp)
+                        colors = ButtonDefaults.buttonColors(containerColor = DarkTeal),
+                        shape = CircleShape
                     ) {
                         Icon(imageVector = Icons.Default.Save, contentDescription = null, tint = SurfaceWhite, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
@@ -842,17 +877,18 @@ private fun EmergencyContactsTabContent(
         ) {
             Text(
                 text = "Emergency Support Numbers",
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = TextPrimary
             )
             OutlinedButton(
                 onClick = onStartEdit,
-                shape = RoundedCornerShape(10.dp)
+                shape = CircleShape,
+                colors = ButtonDefaults.outlinedButtonColors(containerColor = PaleAqua, contentColor = DarkTeal)
             ) {
-                Icon(imageVector = Icons.Default.Edit, contentDescription = null, tint = PrimaryTeal, modifier = Modifier.size(16.dp))
+                Icon(imageVector = Icons.Default.Edit, contentDescription = null, tint = DarkTeal, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(4.dp))
-                Text(text = "Edit", color = PrimaryTeal, fontWeight = FontWeight.Bold)
+                Text(text = "Edit", color = DarkTeal, fontWeight = FontWeight.Bold)
             }
         }
 
@@ -861,7 +897,7 @@ private fun EmergencyContactsTabContent(
             title = if (contacts.campusHealthName.isNotEmpty()) contacts.campusHealthName else "Campus Health Center",
             phoneNumber = if (contacts.campusHealthPhone.isNotEmpty()) contacts.campusHealthPhone else "Not Configured (Tap Edit to set)",
             category = "Campus Medical Facility",
-            color = PrimaryTeal,
+            color = DarkTeal,
             isConfigured = contacts.campusHealthPhone.isNotEmpty(),
             onCall = { onCallRequested(contacts.campusHealthName, contacts.campusHealthPhone) }
         )
@@ -903,14 +939,15 @@ private fun ContactCardItem(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.dp, BorderLight, RoundedCornerShape(16.dp)),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = SurfaceWhite)
+            .border(1.dp, BorderLight, RoundedCornerShape(24.dp)),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // Badges FlowRow
@@ -918,30 +955,32 @@ private fun ContactCardItem(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Surface(
-                    shape = RoundedCornerShape(6.dp),
-                    color = color.copy(alpha = 0.12f)
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(color.copy(alpha = 0.12f))
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
                 ) {
                     Text(
                         text = category,
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = color,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        color = color
                     )
                 }
 
                 if (isOfficial) {
-                    Surface(
-                        shape = RoundedCornerShape(6.dp),
-                        color = color
+                    Box(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(color)
+                            .padding(horizontal = 10.dp, vertical = 4.dp)
                     ) {
                         Text(
                             text = "PUBLIC HELPLINE",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            color = SurfaceWhite,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            color = SurfaceWhite
                         )
                     }
                 }
@@ -982,7 +1021,7 @@ private fun ContactCardItem(
                         containerColor = color,
                         disabledContainerColor = Color.LightGray
                     ),
-                    shape = RoundedCornerShape(10.dp)
+                    shape = CircleShape
                 ) {
                     Icon(
                         imageVector = Icons.Default.Phone,
@@ -1010,20 +1049,26 @@ private fun SafetyBulletItem(label: String, text: String) {
         verticalAlignment = Alignment.Top,
         modifier = Modifier.fillMaxWidth()
     ) {
-        Icon(
-            imageVector = Icons.Default.CheckCircle,
-            contentDescription = null,
-            tint = PrimaryTeal,
+        Box(
             modifier = Modifier
-                .size(18.dp)
-                .padding(top = 2.dp)
-        )
+                .size(20.dp)
+                .clip(CircleShape)
+                .background(PaleAqua),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Default.CheckCircle,
+                contentDescription = null,
+                tint = DarkTeal,
+                modifier = Modifier.size(14.dp)
+            )
+        }
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
-                color = PrimaryTeal
+                color = DarkTeal
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
@@ -1041,6 +1086,6 @@ private fun getRiskColor(level: RiskLevel): Color {
         RiskLevel.MODERATE -> HeatAmber
         RiskLevel.HIGH -> HeatOrange
         RiskLevel.EXTREME -> HeatRed
-        else -> PrimaryTeal
+        else -> DarkTeal
     }
 }

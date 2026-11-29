@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LocalDrink
+import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -50,18 +51,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.compose.ui.res.stringResource
 import com.heathealth.app.R
 import com.heathealth.app.data.local.entity.WaterIntakeEntity
 import com.heathealth.app.ui.theme.BorderLight
-import com.heathealth.app.ui.theme.PrimaryTeal
-import com.heathealth.app.ui.theme.PrimaryTealLight
+import com.heathealth.app.ui.theme.DarkTeal
+import com.heathealth.app.ui.theme.HeatRed
+import com.heathealth.app.ui.theme.LightMint
+import com.heathealth.app.ui.theme.PaleAqua
+import com.heathealth.app.ui.theme.SoftMint
 import com.heathealth.app.ui.theme.SurfaceWhite
 import com.heathealth.app.ui.theme.TextPrimary
 import com.heathealth.app.ui.theme.TextSecondary
@@ -69,8 +72,6 @@ import com.heathealth.app.viewmodel.WaterTrackerViewModel
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-
-import androidx.compose.material.icons.filled.NotificationsActive
 
 @Composable
 fun WaterTrackerScreen(
@@ -101,7 +102,7 @@ fun WaterTrackerScreen(
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        containerColor = MaterialTheme.colorScheme.background
+        containerColor = SoftMint
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -121,21 +122,26 @@ fun WaterTrackerScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.WaterDrop,
-                        contentDescription = "Hydration Tracker",
-                        tint = PrimaryTeal,
+                    Box(
                         modifier = Modifier
-                            .size(42.dp)
+                            .size(44.dp)
                             .clip(CircleShape)
-                            .background(PrimaryTealLight)
-                            .padding(8.dp)
-                    )
+                            .background(PaleAqua),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.WaterDrop,
+                            contentDescription = "Hydration Tracker",
+                            tint = DarkTeal,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
 
                     Column {
                         Text(
                             text = stringResource(R.string.daily_water_tracker),
-                            style = MaterialTheme.typography.headlineSmall,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
                             color = TextPrimary
                         )
                         Text(
@@ -149,14 +155,15 @@ fun WaterTrackerScreen(
                 IconButton(
                     onClick = onNavigateToAlerts,
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(42.dp)
                         .clip(CircleShape)
-                        .background(PrimaryTealLight)
+                        .background(PaleAqua)
                 ) {
                     Icon(
                         imageVector = Icons.Default.NotificationsActive,
                         contentDescription = stringResource(R.string.smart_heat_alerts),
-                        tint = PrimaryTeal
+                        tint = DarkTeal,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
@@ -165,15 +172,16 @@ fun WaterTrackerScreen(
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(1.dp, BorderLight, RoundedCornerShape(16.dp)),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = SurfaceWhite)
+                    .border(1.dp, BorderLight, RoundedCornerShape(24.dp)),
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -193,7 +201,8 @@ fun WaterTrackerScreen(
                                 Text(
                                     text = "${uiState.todayTotalMl}",
                                     style = MaterialTheme.typography.headlineMedium,
-                                    color = PrimaryTeal
+                                    fontWeight = FontWeight.Bold,
+                                    color = DarkTeal
                                 )
                                 Text(
                                     text = "/ ${uiState.targetMl} mL",
@@ -206,14 +215,15 @@ fun WaterTrackerScreen(
 
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(PrimaryTealLight)
-                                .padding(horizontal = 12.dp, vertical = 6.dp)
+                                .clip(CircleShape)
+                                .background(PaleAqua)
+                                .padding(horizontal = 14.dp, vertical = 6.dp)
                         ) {
                             Text(
                                 text = "${uiState.progressPercentage}%",
                                 style = MaterialTheme.typography.titleMedium,
-                                color = PrimaryTeal
+                                fontWeight = FontWeight.Bold,
+                                color = DarkTeal
                             )
                         }
                     }
@@ -222,10 +232,10 @@ fun WaterTrackerScreen(
                         progress = { uiState.progress },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(10.dp)
-                            .clip(RoundedCornerShape(5.dp)),
-                        color = PrimaryTeal,
-                        trackColor = PrimaryTealLight
+                            .height(12.dp)
+                            .clip(CircleShape),
+                        color = DarkTeal,
+                        trackColor = PaleAqua
                     )
                 }
             }
@@ -234,25 +244,27 @@ fun WaterTrackerScreen(
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(1.dp, BorderLight, RoundedCornerShape(16.dp)),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = SurfaceWhite)
+                    .border(1.dp, BorderLight, RoundedCornerShape(24.dp)),
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                        .padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     Text(
                         text = stringResource(R.string.quick_add_water),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
                         color = TextPrimary
                     )
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         QuickAddButton(label = "+150 mL", subtitle = stringResource(R.string.small_glass), modifier = Modifier.weight(1f)) {
                             viewModel.addQuickWater(150)
@@ -271,26 +283,28 @@ fun WaterTrackerScreen(
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(1.dp, BorderLight, RoundedCornerShape(16.dp)),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = SurfaceWhite)
+                    .border(1.dp, BorderLight, RoundedCornerShape(24.dp)),
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                        .padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text(
                         text = stringResource(R.string.custom_amount),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
                         color = TextPrimary
                     )
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         OutlinedTextField(
                             value = uiState.customAmountInput,
@@ -307,18 +321,18 @@ fun WaterTrackerScreen(
                             keyboardActions = KeyboardActions(
                                 onDone = { viewModel.addCustomWater() }
                             ),
-                            shape = RoundedCornerShape(12.dp)
+                            shape = RoundedCornerShape(16.dp)
                         )
 
                         Button(
                             onClick = { viewModel.addCustomWater() },
-                            colors = ButtonDefaults.buttonColors(containerColor = PrimaryTeal),
-                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = DarkTeal),
+                            shape = CircleShape,
                             modifier = Modifier.height(56.dp)
                         ) {
                             Icon(imageVector = Icons.Default.Add, contentDescription = "Add Custom")
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text(stringResource(R.string.btn_add))
+                            Text(stringResource(R.string.btn_add), fontWeight = FontWeight.Bold)
                         }
                     }
 
@@ -336,15 +350,16 @@ fun WaterTrackerScreen(
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(1.dp, BorderLight, RoundedCornerShape(16.dp)),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = SurfaceWhite)
+                    .border(1.dp, BorderLight, RoundedCornerShape(24.dp)),
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                        .padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -353,7 +368,8 @@ fun WaterTrackerScreen(
                     ) {
                         Text(
                             text = stringResource(R.string.todays_water_entries),
-                            style = MaterialTheme.typography.titleMedium,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
                             color = TextPrimary
                         )
 
@@ -412,15 +428,15 @@ fun WaterTrackerScreen(
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(1.dp, BorderLight, RoundedCornerShape(12.dp)),
-                shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                    .border(1.dp, BorderLight, RoundedCornerShape(18.dp)),
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = LightMint)
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        .padding(14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.Top
                 ) {
                     Icon(
@@ -438,7 +454,7 @@ fun WaterTrackerScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(20.dp))
         }
     }
 }
@@ -453,17 +469,18 @@ private fun QuickAddButton(
     OutlinedButton(
         onClick = onClick,
         modifier = modifier,
-        shape = RoundedCornerShape(12.dp),
-        colors = ButtonDefaults.outlinedButtonColors(containerColor = PrimaryTealLight.copy(alpha = 0.4f))
+        shape = CircleShape,
+        colors = ButtonDefaults.outlinedButtonColors(containerColor = PaleAqua.copy(alpha = 0.6f), contentColor = DarkTeal)
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.padding(vertical = 4.dp)
+            modifier = Modifier.padding(vertical = 6.dp)
         ) {
             Text(
                 text = label,
                 style = MaterialTheme.typography.titleSmall,
-                color = PrimaryTeal
+                fontWeight = FontWeight.Bold,
+                color = DarkTeal
             )
             Text(
                 text = subtitle,
@@ -487,9 +504,9 @@ private fun WaterEntryRowItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .background(PrimaryTealLight.copy(alpha = 0.3f))
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .clip(RoundedCornerShape(16.dp))
+            .background(LightMint)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -497,17 +514,26 @@ private fun WaterEntryRowItem(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Icon(
-                imageVector = Icons.Default.WaterDrop,
-                contentDescription = null,
-                tint = PrimaryTeal,
-                modifier = Modifier.size(20.dp)
-            )
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .background(PaleAqua),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.WaterDrop,
+                    contentDescription = null,
+                    tint = DarkTeal,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
 
             Column {
                 Text(
                     text = "${entry.amountMl} mL",
                     style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
                     color = TextPrimary
                 )
                 Text(
@@ -518,12 +544,15 @@ private fun WaterEntryRowItem(
             }
         }
 
-        IconButton(onClick = onDelete) {
+        IconButton(
+            onClick = onDelete,
+            modifier = Modifier.size(32.dp).clip(CircleShape).background(SurfaceWhite)
+        ) {
             Icon(
                 imageVector = Icons.Default.Delete,
                 contentDescription = "Delete entry",
-                tint = Color(0xFFD32F2F),
-                modifier = Modifier.size(20.dp)
+                tint = HeatRed,
+                modifier = Modifier.size(18.dp)
             )
         }
     }

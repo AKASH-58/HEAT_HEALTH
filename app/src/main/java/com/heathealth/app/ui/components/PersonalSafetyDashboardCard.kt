@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -16,7 +15,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.Card
@@ -29,19 +27,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import com.heathealth.app.R
 import com.heathealth.app.data.local.entity.AlertLogEntity
 import com.heathealth.app.data.local.entity.HeatRiskLogEntity
 import com.heathealth.app.data.model.RiskLevel
 import com.heathealth.app.data.model.RiskPrediction
 import com.heathealth.app.ui.theme.BorderLight
+import com.heathealth.app.ui.theme.DarkTeal
 import com.heathealth.app.ui.theme.HeatAmber
+import com.heathealth.app.ui.theme.HeatGreen
 import com.heathealth.app.ui.theme.HeatOrange
-import com.heathealth.app.ui.theme.PrimaryTeal
-import com.heathealth.app.ui.theme.PrimaryTealLight
+import com.heathealth.app.ui.theme.HeatRed
+import com.heathealth.app.ui.theme.LightMint
+import com.heathealth.app.ui.theme.PaleAqua
 import com.heathealth.app.ui.theme.SurfaceWhite
 import com.heathealth.app.ui.theme.TextPrimary
 import com.heathealth.app.ui.theme.TextSecondary
@@ -59,36 +60,42 @@ fun PersonalSafetyDashboardCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.dp, BorderLight, RoundedCornerShape(16.dp)),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = SurfaceWhite)
+            .border(1.dp, BorderLight, RoundedCornerShape(24.dp)),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Header
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Default.Assessment,
-                    contentDescription = null,
-                    tint = PrimaryTeal,
+                Box(
                     modifier = Modifier
-                        .size(36.dp)
+                        .size(40.dp)
                         .clip(CircleShape)
-                        .background(PrimaryTealLight)
-                        .padding(6.dp)
-                )
+                        .background(PaleAqua),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Assessment,
+                        contentDescription = null,
+                        tint = DarkTeal,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
 
                 Column {
                     Text(
                         text = stringResource(R.string.personal_safety_dashboard),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
                         color = TextPrimary
                     )
                     Text(
@@ -102,21 +109,22 @@ fun PersonalSafetyDashboardCard(
             // Section 1: Latest Risk Status
             latestRisk?.let { risk ->
                 val riskColor = when (risk.level) {
-                    RiskLevel.LOW -> PrimaryTeal
+                    RiskLevel.LOW -> HeatGreen
                     RiskLevel.MODERATE -> HeatAmber
-                    RiskLevel.HIGH, RiskLevel.VERY_HIGH, RiskLevel.EXTREME -> HeatOrange
-                    else -> PrimaryTeal
+                    RiskLevel.HIGH -> HeatOrange
+                    RiskLevel.VERY_HIGH, RiskLevel.EXTREME -> HeatRed
+                    else -> DarkTeal
                 }
 
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(18.dp),
                     colors = CardDefaults.cardColors(containerColor = riskColor.copy(alpha = 0.08f))
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(12.dp),
+                            .padding(14.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -129,6 +137,7 @@ fun PersonalSafetyDashboardCard(
                             Text(
                                 text = risk.level.getLocalizedName(),
                                 style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
                                 color = riskColor
                             )
                         }
@@ -136,6 +145,7 @@ fun PersonalSafetyDashboardCard(
                         Text(
                             text = "Score: ${risk.score ?: "--"}°C",
                             style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
                             color = riskColor
                         )
                     }
@@ -146,23 +156,25 @@ fun PersonalSafetyDashboardCard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(PrimaryTealLight.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(LightMint)
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.WaterDrop,
                         contentDescription = null,
-                        tint = PrimaryTeal,
-                        modifier = Modifier.size(18.dp)
+                        tint = DarkTeal,
+                        modifier = Modifier.size(20.dp)
                     )
                     Text(
                         text = stringResource(R.string.todays_hydration_progress),
                         style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
                         color = TextPrimary
                     )
                 }
@@ -173,8 +185,8 @@ fun PersonalSafetyDashboardCard(
 
                 LinearProgressIndicator(
                     progress = { progress },
-                    modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
-                    color = PrimaryTeal,
+                    modifier = Modifier.fillMaxWidth().height(10.dp).clip(CircleShape),
+                    color = DarkTeal,
                     trackColor = BorderLight
                 )
 
@@ -185,34 +197,37 @@ fun PersonalSafetyDashboardCard(
                     Text(
                         text = "$todayWaterIntakeMl / $targetWaterIntakeMl mL (${(progress * 100).toInt()}%)",
                         style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Medium,
                         color = TextPrimary
                     )
 
                     val days = if (weeklyWaterDaysCount > 0) weeklyWaterDaysCount else 1
                     val avgDaily = weeklyWaterTotalMl / days
                     Text(
-                        text = "Weekly Total: ${(weeklyWaterTotalMl / 1000.0).let { "%.1f".format(it) }}L (Avg: ${avgDaily}mL/day)",
+                        text = "Weekly: ${(weeklyWaterTotalMl / 1000.0).let { "%.1f".format(it) }}L (Avg: ${avgDaily}mL/day)",
                         style = MaterialTheme.typography.labelSmall,
-                        color = PrimaryTeal
+                        fontWeight = FontWeight.Bold,
+                        color = DarkTeal
                     )
                 }
             }
 
             // Section 3: Recent Risk Predictions History
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.History,
                         contentDescription = null,
                         tint = TextSecondary,
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(18.dp)
                     )
                     Text(
                         text = stringResource(R.string.recent_recorded_risk_assessments),
                         style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
                         color = TextPrimary
                     )
                 }
@@ -222,8 +237,9 @@ fun PersonalSafetyDashboardCard(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
-                                .padding(8.dp),
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(LightMint)
+                                .padding(10.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -231,6 +247,7 @@ fun PersonalSafetyDashboardCard(
                                 Text(
                                     text = log.locationLabel,
                                     style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
                                     color = TextPrimary
                                 )
                                 Text(
@@ -243,7 +260,8 @@ fun PersonalSafetyDashboardCard(
                             Text(
                                 text = RiskLevel.fromDisplayName(log.riskLevel).getLocalizedName(),
                                 style = MaterialTheme.typography.labelLarge,
-                                color = PrimaryTeal
+                                fontWeight = FontWeight.Bold,
+                                color = DarkTeal
                             )
                         }
                     }
@@ -257,20 +275,21 @@ fun PersonalSafetyDashboardCard(
             }
 
             // Section 4: Recent Heat Alerts History
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.NotificationsActive,
                         contentDescription = null,
                         tint = TextSecondary,
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(18.dp)
                     )
                     Text(
                         text = stringResource(R.string.recent_triggered_heat_alerts),
                         style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
                         color = TextPrimary
                     )
                 }
@@ -280,13 +299,15 @@ fun PersonalSafetyDashboardCard(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(HeatOrange.copy(alpha = 0.08f), RoundedCornerShape(8.dp))
-                                .padding(8.dp),
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(HeatOrange.copy(alpha = 0.08f))
+                                .padding(10.dp),
                             verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
                             Text(
                                 text = alert.title,
                                 style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
                                 color = HeatOrange
                             )
                             Text(

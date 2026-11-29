@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -18,10 +18,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.res.stringResource
 import com.heathealth.app.R
+import com.heathealth.app.ui.theme.DarkTeal
+import com.heathealth.app.ui.theme.PaleAqua
 import com.heathealth.app.ui.theme.TextPrimary
 
 @Composable
@@ -42,8 +44,8 @@ fun HeaderComponent(
         ) {
             HeatHealthLogo(
                 modifier = Modifier
-                    .size(42.dp)
-                    .clip(RoundedCornerShape(10.dp))
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(14.dp))
             )
 
             Text(
@@ -57,14 +59,15 @@ fun HeaderComponent(
         IconButton(
             onClick = onNotificationClick,
             modifier = Modifier
-                .size(40.dp)
+                .size(42.dp)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .background(PaleAqua)
         ) {
             Icon(
-                imageVector = Icons.Default.Notifications,
+                imageVector = Icons.Default.NotificationsActive,
                 contentDescription = "Notifications",
-                tint = TextPrimary
+                tint = DarkTeal,
+                modifier = Modifier.size(20.dp)
             )
         }
     }

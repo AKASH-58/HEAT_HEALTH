@@ -6,21 +6,23 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 
 private val HeatHealthLightColorScheme = lightColorScheme(
-    primary = PrimaryBlue,
+    primary = DarkTeal,
     onPrimary = SurfaceWhite,
-    primaryContainer = PrimaryBlueLight,
-    onPrimaryContainer = PrimaryBlueDark,
-    secondary = HeatAmber,
-    onSecondary = DeepNavy,
-    secondaryContainer = HeatRiskBg,
-    onSecondaryContainer = HeatOrange,
-    background = BackgroundLight,
+    primaryContainer = PaleAqua,
+    onPrimaryContainer = DeepTeal,
+    secondary = Turquoise,
+    onSecondary = SurfaceWhite,
+    secondaryContainer = SoftGreen,
+    onSecondaryContainer = DarkTeal,
+    background = SoftMint,
     onBackground = TextPrimary,
     surface = SurfaceWhite,
     onSurface = TextPrimary,
-    surfaceVariant = BackgroundLight,
+    surfaceVariant = LightMint,
     onSurfaceVariant = TextSecondary,
-    outline = BorderLight
+    outline = BorderLight,
+    error = StatusDanger,
+    onError = SurfaceWhite
 )
 
 @Composable

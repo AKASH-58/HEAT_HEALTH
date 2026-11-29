@@ -22,8 +22,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.heathealth.app.ui.components.HeatHealthLogo
-import com.heathealth.app.ui.theme.BackgroundLight
-import com.heathealth.app.ui.theme.PrimaryBlue
+import com.heathealth.app.ui.theme.DarkTeal
+import com.heathealth.app.ui.theme.SoftMint
 import com.heathealth.app.ui.theme.TextPrimary
 import com.heathealth.app.ui.theme.TextSecondary
 import kotlinx.coroutines.delay
@@ -40,7 +40,7 @@ fun SplashScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(BackgroundLight),
+            .background(SoftMint),
         contentAlignment = Alignment.Center
     ) {
         Column(
@@ -51,10 +51,10 @@ fun SplashScreen(
             HeatHealthLogo(
                 modifier = Modifier
                     .size(120.dp)
-                    .clip(RoundedCornerShape(24.dp))
+                    .clip(RoundedCornerShape(28.dp))
             )
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
             Text(
                 text = "HeatHealth",
@@ -63,7 +63,7 @@ fun SplashScreen(
                 color = TextPrimary
             )
 
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
             Text(
                 text = "Heat-Health Risk Prediction & Early Warning System",
@@ -73,11 +73,11 @@ fun SplashScreen(
                 textAlign = TextAlign.Center
             )
 
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(36.dp))
 
             CircularProgressIndicator(
-                color = PrimaryBlue,
-                modifier = Modifier.size(28.dp),
+                color = DarkTeal,
+                modifier = Modifier.size(32.dp),
                 strokeWidth = 3.dp
             )
         }

@@ -18,10 +18,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DirectionsWalk
-import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -35,17 +33,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import com.heathealth.app.R
 import com.heathealth.app.data.model.HourlyForecast
 import com.heathealth.app.data.model.RiskLevel
 import com.heathealth.app.ui.theme.BorderLight
+import com.heathealth.app.ui.theme.DarkTeal
 import com.heathealth.app.ui.theme.HeatAmber
+import com.heathealth.app.ui.theme.HeatGreen
 import com.heathealth.app.ui.theme.HeatOrange
-import com.heathealth.app.ui.theme.PrimaryTeal
-import com.heathealth.app.ui.theme.PrimaryTealLight
+import com.heathealth.app.ui.theme.HeatRed
+import com.heathealth.app.ui.theme.LightMint
+import com.heathealth.app.ui.theme.PaleAqua
 import com.heathealth.app.ui.theme.SurfaceWhite
 import com.heathealth.app.ui.theme.TextPrimary
 import com.heathealth.app.ui.theme.TextSecondary
@@ -75,35 +76,41 @@ fun OutdoorActivityPlannerCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.dp, BorderLight, RoundedCornerShape(16.dp)),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = SurfaceWhite)
+            .border(1.dp, BorderLight, RoundedCornerShape(24.dp)),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Default.DirectionsWalk,
-                    contentDescription = null,
-                    tint = PrimaryTeal,
+                Box(
                     modifier = Modifier
-                        .size(36.dp)
+                        .size(40.dp)
                         .clip(CircleShape)
-                        .background(PrimaryTealLight)
-                        .padding(6.dp)
-                )
+                        .background(PaleAqua),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.DirectionsWalk,
+                        contentDescription = null,
+                        tint = DarkTeal,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
 
                 Column {
                     Text(
                         text = stringResource(R.string.student_outdoor_activity_planner),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
                         color = TextPrimary
                     )
                     Text(
@@ -117,6 +124,7 @@ fun OutdoorActivityPlannerCard(
             Text(
                 text = stringResource(R.string.select_planned_activity),
                 style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
                 color = TextSecondary
             )
 
@@ -128,15 +136,16 @@ fun OutdoorActivityPlannerCard(
                     val isSelected = act == selectedActivity
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(if (isSelected) PrimaryTeal else PrimaryTealLight)
+                            .clip(CircleShape)
+                            .background(if (isSelected) DarkTeal else PaleAqua)
                             .clickable { selectedActivity = act }
-                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                            .padding(horizontal = 14.dp, vertical = 7.dp)
                     ) {
                         Text(
                             text = act,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (isSelected) SurfaceWhite else PrimaryTeal
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isSelected) SurfaceWhite else DarkTeal
                         )
                     }
                 }
@@ -145,32 +154,34 @@ fun OutdoorActivityPlannerCard(
             Text(
                 text = stringResource(R.string.select_planned_time),
                 style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
                 color = TextSecondary
             )
 
             if (hourlyForecast.isNotEmpty()) {
                 FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     hourlyForecast.take(8).forEach { forecast ->
                         val isSelected = forecast.time == selectedTime
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(CircleShape)
                                 .border(
                                     1.dp,
-                                    if (isSelected) PrimaryTeal else BorderLight,
-                                    RoundedCornerShape(8.dp)
+                                    if (isSelected) DarkTeal else BorderLight,
+                                    CircleShape
                                 )
-                                .background(if (isSelected) PrimaryTealLight else SurfaceWhite)
+                                .background(if (isSelected) PaleAqua else LightMint)
                                 .clickable { selectedTime = forecast.time }
-                                .padding(horizontal = 8.dp, vertical = 6.dp)
+                                .padding(horizontal = 12.dp, vertical = 6.dp)
                         ) {
                             Text(
                                 text = forecast.time,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (isSelected) PrimaryTeal else TextPrimary
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (isSelected) DarkTeal else TextPrimary
                             )
                         }
                     }
@@ -182,21 +193,22 @@ fun OutdoorActivityPlannerCard(
             if (matchedForecast != null) {
                 val risk = matchedForecast.riskLevel
                 val riskColor = when (risk) {
-                    RiskLevel.LOW -> PrimaryTeal
+                    RiskLevel.LOW -> HeatGreen
                     RiskLevel.MODERATE -> HeatAmber
-                    RiskLevel.HIGH, RiskLevel.VERY_HIGH, RiskLevel.EXTREME -> HeatOrange
-                    else -> PrimaryTeal
+                    RiskLevel.HIGH -> HeatOrange
+                    RiskLevel.VERY_HIGH, RiskLevel.EXTREME -> HeatRed
+                    else -> DarkTeal
                 }
 
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(18.dp),
                     colors = CardDefaults.cardColors(containerColor = riskColor.copy(alpha = 0.08f))
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(12.dp),
+                            .padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Row(
@@ -217,6 +229,7 @@ fun OutdoorActivityPlannerCard(
                                 Text(
                                     text = stringResource(R.string.planned_time_label, matchedForecast.time),
                                     style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
                                     color = TextPrimary
                                 )
                             }
@@ -224,6 +237,7 @@ fun OutdoorActivityPlannerCard(
                             Text(
                                 text = risk.getLocalizedName(),
                                 style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
                                 color = riskColor
                             )
                         }
@@ -245,6 +259,7 @@ fun OutdoorActivityPlannerCard(
                         Text(
                             text = "Recommendation: $actionRecommendation",
                             style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Medium,
                             color = riskColor
                         )
                     }
@@ -255,7 +270,8 @@ fun OutdoorActivityPlannerCard(
                         Text(
                             text = stringResource(R.string.suggested_cooler_alternative_times),
                             style = MaterialTheme.typography.labelMedium,
-                            color = PrimaryTeal
+                            fontWeight = FontWeight.Bold,
+                            color = DarkTeal
                         )
 
                         if (alternativeCoolerTimes.isNotEmpty()) {
@@ -266,15 +282,16 @@ fun OutdoorActivityPlannerCard(
                                 alternativeCoolerTimes.take(4).forEach { alt ->
                                     Box(
                                         modifier = Modifier
-                                            .clip(RoundedCornerShape(8.dp))
-                                            .background(PrimaryTealLight)
+                                            .clip(CircleShape)
+                                            .background(PaleAqua)
                                             .clickable { selectedTime = alt.time }
-                                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                                            .padding(horizontal = 10.dp, vertical = 5.dp)
                                     ) {
                                         Text(
                                             text = "${alt.time} (${alt.temperatureCelsius}°C - ${alt.riskLevel.getLocalizedName()})",
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = PrimaryTeal
+                                            fontWeight = FontWeight.Bold,
+                                            color = DarkTeal
                                         )
                                     }
                                 }
@@ -291,14 +308,14 @@ fun OutdoorActivityPlannerCard(
             } else {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = LightMint)
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            .padding(14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(

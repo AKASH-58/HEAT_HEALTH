@@ -42,6 +42,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -62,12 +63,14 @@ import com.heathealth.app.data.local.entity.AlertLogEntity
 import com.heathealth.app.data.model.RiskLevel
 import com.heathealth.app.network.dto.UpcomingForecastItemDto
 import com.heathealth.app.ui.theme.BorderLight
+import com.heathealth.app.ui.theme.DarkTeal
 import com.heathealth.app.ui.theme.HeatAmber
 import com.heathealth.app.ui.theme.HeatGreen
 import com.heathealth.app.ui.theme.HeatOrange
 import com.heathealth.app.ui.theme.HeatRed
-import com.heathealth.app.ui.theme.PrimaryTeal
-import com.heathealth.app.ui.theme.PrimaryTealLight
+import com.heathealth.app.ui.theme.LightMint
+import com.heathealth.app.ui.theme.PaleAqua
+import com.heathealth.app.ui.theme.SoftMint
 import com.heathealth.app.ui.theme.SurfaceWhite
 import com.heathealth.app.ui.theme.TextPrimary
 import com.heathealth.app.ui.theme.TextSecondary
@@ -88,145 +91,167 @@ fun AlertsScreen(
 
     val hasNotificationPermission = NotificationHelper.hasNotificationPermission(context)
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        // Top Bar / Header
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+    Scaffold(
+        containerColor = SoftMint
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            // Top Bar / Header
             Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = Icons.Default.NotificationsActive,
-                    contentDescription = "Alerts",
-                    tint = PrimaryTeal,
-                    modifier = Modifier
-                        .size(42.dp)
-                        .clip(CircleShape)
-                        .background(PrimaryTealLight)
-                        .padding(8.dp)
-                )
-
-                Column {
-                    Text(
-                        text = stringResource(R.string.smart_heat_alerts),
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = TextPrimary
-                    )
-                    Text(
-                        text = stringResource(R.string.smart_heat_alerts_sub),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary
-                    )
-                }
-            }
-
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                IconButton(
-                    onClick = { viewModel.refreshAlerts() },
-                    enabled = !isRefreshing
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    if (isRefreshing) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(20.dp),
-                            color = PrimaryTeal,
-                            strokeWidth = 2.dp
-                        )
-                    } else {
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(PaleAqua),
+                        contentAlignment = Alignment.Center
+                    ) {
                         Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = "Refresh Data",
-                            tint = PrimaryTeal
+                            imageVector = Icons.Default.NotificationsActive,
+                            contentDescription = "Alerts",
+                            tint = DarkTeal,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+
+                    Column {
+                        Text(
+                            text = stringResource(R.string.smart_heat_alerts),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = TextPrimary
+                        )
+                        Text(
+                            text = stringResource(R.string.smart_heat_alerts_sub),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextSecondary
                         )
                     }
                 }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    IconButton(
+                        onClick = { viewModel.refreshAlerts() },
+                        enabled = !isRefreshing,
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(CircleShape)
+                            .background(PaleAqua)
+                    ) {
+                        if (isRefreshing) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                color = DarkTeal,
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Default.Refresh,
+                                contentDescription = "Refresh Data",
+                                tint = DarkTeal,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+                }
             }
-        }
 
-        // Section A: Current Smart Heat Dashboard Card
-        Text(
-            text = stringResource(R.string.live_environmental_thermal_risk),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = TextPrimary
-        )
-
-        SmartHeatDashboardCard(
-            uiState = alertsUiState,
-            onRetry = { viewModel.refreshAlerts() }
-        )
-
-        // Section B: Upcoming Heat-Risk Forecast
-        Text(
-            text = stringResource(R.string.upcoming_high_risk_periods),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = TextPrimary
-        )
-
-        UpcomingForecastSection(forecastState = upcomingForecastState)
-
-        // Section C: Alert History
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+            // Section A: Current Smart Heat Dashboard Card
             Text(
-                text = stringResource(R.string.alert_history_advisories),
-                style = MaterialTheme.typography.titleMedium,
+                text = stringResource(R.string.live_environmental_thermal_risk),
+                style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = TextPrimary
             )
 
-            if (alertHistory.isNotEmpty()) {
-                IconButton(onClick = { viewModel.clearAlertHistory() }) {
-                    Icon(
-                        imageVector = Icons.Default.Delete,
-                        contentDescription = "Clear History",
-                        tint = TextSecondary,
-                        modifier = Modifier.size(20.dp)
-                    )
+            SmartHeatDashboardCard(
+                uiState = alertsUiState,
+                onRetry = { viewModel.refreshAlerts() }
+            )
+
+            // Section B: Upcoming Heat-Risk Forecast
+            Text(
+                text = stringResource(R.string.upcoming_high_risk_periods),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = TextPrimary
+            )
+
+            UpcomingForecastSection(forecastState = upcomingForecastState)
+
+            // Section C: Alert History
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.alert_history_advisories),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = TextPrimary
+                )
+
+                if (alertHistory.isNotEmpty()) {
+                    IconButton(
+                        onClick = { viewModel.clearAlertHistory() },
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(LightMint)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Delete,
+                            contentDescription = "Clear History",
+                            tint = TextSecondary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
             }
+
+            AlertHistorySection(alertLogs = alertHistory)
+
+            // Section D: Notification Preferences & System Settings
+            Text(
+                text = stringResource(R.string.notification_preferences_controls),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = TextPrimary
+            )
+
+            NotificationPreferencesCard(
+                hasPermission = hasNotificationPermission,
+                heatAlertsEnabled = userPrefs.heatAlertsEnabled,
+                alertThreshold = userPrefs.alertThreshold,
+                reminderFrequency = userPrefs.reminderFrequencyHours,
+                onToggleEnabled = { enabled -> viewModel.updateHeatAlertsEnabled(context, enabled) },
+                onThresholdSelected = { threshold -> viewModel.updateAlertThreshold(threshold) },
+                onFrequencySelected = { freq -> viewModel.updateReminderFrequencyHours(freq) },
+                onOpenSettings = {
+                    val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                        putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                    }
+                    context.startActivity(intent)
+                },
+                onTestAlert = { viewModel.triggerLocalTestNotification(context) }
+            )
+
+            Spacer(modifier = Modifier.height(20.dp))
         }
-
-        AlertHistorySection(alertLogs = alertHistory)
-
-        // Section D: Notification Preferences & System Settings
-        Text(
-            text = stringResource(R.string.notification_preferences_controls),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = TextPrimary
-        )
-
-        NotificationPreferencesCard(
-            hasPermission = hasNotificationPermission,
-            heatAlertsEnabled = userPrefs.heatAlertsEnabled,
-            alertThreshold = userPrefs.alertThreshold,
-            reminderFrequency = userPrefs.reminderFrequencyHours,
-            onToggleEnabled = { enabled -> viewModel.updateHeatAlertsEnabled(context, enabled) },
-            onThresholdSelected = { threshold -> viewModel.updateAlertThreshold(threshold) },
-            onFrequencySelected = { freq -> viewModel.updateReminderFrequencyHours(freq) },
-            onOpenSettings = {
-                val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
-                    putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                }
-                context.startActivity(intent)
-            },
-            onTestAlert = { viewModel.triggerLocalTestNotification(context) }
-        )
     }
 }
 
@@ -241,15 +266,16 @@ private fun SmartHeatDashboardCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.dp, BorderLight, RoundedCornerShape(16.dp)),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = SurfaceWhite)
+            .border(1.dp, BorderLight, RoundedCornerShape(24.dp)),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             if (uiState.isLoading) {
                 Row(
@@ -259,7 +285,7 @@ private fun SmartHeatDashboardCard(
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    CircularProgressIndicator(color = PrimaryTeal, modifier = Modifier.size(28.dp))
+                    CircularProgressIndicator(color = DarkTeal, modifier = Modifier.size(28.dp))
                     Spacer(modifier = Modifier.width(12.dp))
                     Text(text = "Evaluating heat health metrics...", style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
                 }
@@ -267,14 +293,22 @@ private fun SmartHeatDashboardCard(
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Warning,
-                        contentDescription = null,
-                        tint = HeatOrange,
-                        modifier = Modifier.size(32.dp)
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
+                            .background(HeatOrange.copy(alpha = 0.12f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Warning,
+                            contentDescription = null,
+                            tint = HeatOrange,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
                     Text(
                         text = "Prediction Data Unavailable",
                         style = MaterialTheme.typography.titleMedium,
@@ -286,8 +320,12 @@ private fun SmartHeatDashboardCard(
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary
                     )
-                    OutlinedButton(onClick = onRetry) {
-                        Text(text = "Retry", color = PrimaryTeal)
+                    OutlinedButton(
+                        onClick = onRetry,
+                        shape = CircleShape,
+                        colors = ButtonDefaults.outlinedButtonColors(containerColor = PaleAqua, contentColor = DarkTeal)
+                    ) {
+                        Text(text = "Retry", fontWeight = FontWeight.Bold)
                     }
                 }
             } else {
@@ -303,9 +341,9 @@ private fun SmartHeatDashboardCard(
                     ) {
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(CircleShape)
                                 .background(riskColor.copy(alpha = 0.15f))
-                                .padding(horizontal = 10.dp, vertical = 6.dp)
+                                .padding(horizontal = 12.dp, vertical = 6.dp)
                         ) {
                             Text(
                                 text = "${risk.displayName} Risk",
@@ -335,15 +373,15 @@ private fun SmartHeatDashboardCard(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(PrimaryTealLight)
-                        .padding(12.dp),
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(LightMint)
+                        .padding(14.dp),
                     horizontalArrangement = Arrangement.SpaceAround,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(imageVector = Icons.Default.Thermostat, contentDescription = null, tint = PrimaryTeal, modifier = Modifier.size(16.dp))
+                            Icon(imageVector = Icons.Default.Thermostat, contentDescription = null, tint = DarkTeal, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(text = "${uiState.weatherData.feelsLikeCelsius ?: uiState.weatherData.temperatureCelsius ?: "--"}°C", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = TextPrimary)
                         }
@@ -352,7 +390,7 @@ private fun SmartHeatDashboardCard(
 
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(imageVector = Icons.Default.WaterDrop, contentDescription = null, tint = PrimaryTeal, modifier = Modifier.size(16.dp))
+                            Icon(imageVector = Icons.Default.WaterDrop, contentDescription = null, tint = DarkTeal, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(text = "${uiState.weatherData.humidityPercent ?: "--"}%", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = TextPrimary)
                         }
@@ -360,7 +398,7 @@ private fun SmartHeatDashboardCard(
                     }
 
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(text = uiState.riskPrediction.method, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = PrimaryTeal)
+                        Text(text = uiState.riskPrediction.method, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = DarkTeal)
                         Text(text = "Engine", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
                     }
                 }
@@ -396,17 +434,25 @@ private fun SmartHeatDashboardCard(
 
                 uiState.recommendations.take(3).forEach { rec ->
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalAlignment = Alignment.Top
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.CheckCircle,
-                            contentDescription = null,
-                            tint = PrimaryTeal,
-                            modifier = Modifier.size(16.dp)
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(22.dp)
+                                .clip(CircleShape)
+                                .background(PaleAqua),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.CheckCircle,
+                                contentDescription = null,
+                                tint = DarkTeal,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
                         Column {
-                            Text(text = rec.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = TextPrimary)
+                            Text(text = rec.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = TextPrimary)
                             Text(text = rec.description, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                         }
                     }
@@ -423,15 +469,16 @@ private fun UpcomingForecastSection(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.dp, BorderLight, RoundedCornerShape(16.dp)),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = SurfaceWhite)
+            .border(1.dp, BorderLight, RoundedCornerShape(24.dp)),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (forecastState.isLoading) {
                 Row(
@@ -439,7 +486,7 @@ private fun UpcomingForecastSection(
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    CircularProgressIndicator(color = PrimaryTeal, modifier = Modifier.size(20.dp))
+                    CircularProgressIndicator(color = DarkTeal, modifier = Modifier.size(20.dp))
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(text = "Loading hourly forecast data...", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                 }
@@ -473,17 +520,25 @@ private fun UpcomingForecastRow(item: UpcomingForecastItemDto) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(riskColor.copy(alpha = 0.08f))
-            .padding(10.dp),
+            .padding(12.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Icon(imageVector = Icons.Default.Schedule, contentDescription = null, tint = riskColor, modifier = Modifier.size(18.dp))
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .background(riskColor.copy(alpha = 0.15f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(imageVector = Icons.Default.Schedule, contentDescription = null, tint = riskColor, modifier = Modifier.size(18.dp))
+            }
             Column {
                 Text(text = item.timePeriod, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = TextPrimary)
                 Text(
@@ -496,9 +551,9 @@ private fun UpcomingForecastRow(item: UpcomingForecastItemDto) {
 
         Box(
             modifier = Modifier
-                .clip(RoundedCornerShape(6.dp))
+                .clip(CircleShape)
                 .background(riskColor)
-                .padding(horizontal = 8.dp, vertical = 4.dp)
+                .padding(horizontal = 10.dp, vertical = 5.dp)
         ) {
             Text(text = item.riskLevel, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = SurfaceWhite)
         }
@@ -512,15 +567,16 @@ private fun AlertHistorySection(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.dp, BorderLight, RoundedCornerShape(16.dp)),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = SurfaceWhite)
+            .border(1.dp, BorderLight, RoundedCornerShape(24.dp)),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (alertLogs.isEmpty()) {
                 Row(
@@ -548,10 +604,10 @@ private fun AlertHistoryRow(alert: AlertLogEntity) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(riskColor.copy(alpha = 0.06f))
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -561,11 +617,11 @@ private fun AlertHistoryRow(alert: AlertLogEntity) {
             Text(text = alert.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = TextPrimary)
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(4.dp))
+                    .clip(CircleShape)
                     .background(riskColor)
-                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                    .padding(horizontal = 8.dp, vertical = 3.dp)
             ) {
-                Text(text = alert.riskLevel, style = MaterialTheme.typography.labelSmall, color = SurfaceWhite)
+                Text(text = alert.riskLevel, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = SurfaceWhite)
             }
         }
 
@@ -596,34 +652,35 @@ private fun NotificationPreferencesCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.dp, BorderLight, RoundedCornerShape(16.dp)),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = SurfaceWhite)
+            .border(1.dp, BorderLight, RoundedCornerShape(24.dp)),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Permission Status Row
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(if (hasPermission) PrimaryTealLight else HeatOrange.copy(alpha = 0.12f))
-                    .padding(12.dp),
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(if (hasPermission) PaleAqua else HeatOrange.copy(alpha = 0.12f))
+                    .padding(14.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Icon(
                         imageVector = if (hasPermission) Icons.Default.CheckCircle else Icons.Default.Warning,
                         contentDescription = null,
-                        tint = if (hasPermission) PrimaryTeal else HeatOrange,
+                        tint = if (hasPermission) DarkTeal else HeatOrange,
                         modifier = Modifier.size(20.dp)
                     )
                     Column {
@@ -634,15 +691,18 @@ private fun NotificationPreferencesCard(
                             color = TextPrimary
                         )
                         Text(
-                            text = if (hasPermission) "Android notifications enabled" else "Tap below to enable system permissions",
+                            text = if (hasPermission) "Android notifications enabled" else "Tap settings to enable system permissions",
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary
                         )
                     }
                 }
 
-                IconButton(onClick = onOpenSettings) {
-                    Icon(imageVector = Icons.Default.Settings, contentDescription = "Open Settings", tint = PrimaryTeal)
+                IconButton(
+                    onClick = onOpenSettings,
+                    modifier = Modifier.size(36.dp).clip(CircleShape).background(SurfaceWhite)
+                ) {
+                    Icon(imageVector = Icons.Default.Settings, contentDescription = "Open Settings", tint = DarkTeal, modifier = Modifier.size(18.dp))
                 }
             }
 
@@ -653,14 +713,14 @@ private fun NotificationPreferencesCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(text = "Enable Smart Heat Alerts", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = TextPrimary)
+                    Text(text = "Enable Smart Heat Alerts", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = TextPrimary)
                     Text(text = "Periodically check live risk and alert on threshold escalation", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                 }
 
                 Switch(
                     checked = heatAlertsEnabled,
                     onCheckedChange = onToggleEnabled,
-                    colors = SwitchDefaults.colors(checkedThumbColor = SurfaceWhite, checkedTrackColor = PrimaryTeal)
+                    colors = SwitchDefaults.colors(checkedThumbColor = SurfaceWhite, checkedTrackColor = DarkTeal)
                 )
             }
 
@@ -677,13 +737,13 @@ private fun NotificationPreferencesCard(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(if (isSelected) PrimaryTeal else PrimaryTealLight)
+                            .clip(CircleShape)
+                            .background(if (isSelected) DarkTeal else PaleAqua)
                             .clickable { onThresholdSelected(threshold) }
                             .padding(vertical = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(text = threshold, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = if (isSelected) SurfaceWhite else PrimaryTeal)
+                        Text(text = threshold, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = if (isSelected) SurfaceWhite else DarkTeal)
                     }
                 }
             }
@@ -699,13 +759,13 @@ private fun NotificationPreferencesCard(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(if (isSelected) PrimaryTeal else PrimaryTealLight)
+                            .clip(CircleShape)
+                            .background(if (isSelected) DarkTeal else PaleAqua)
                             .clickable { onFrequencySelected(hours) }
                             .padding(vertical = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(text = label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = if (isSelected) SurfaceWhite else PrimaryTeal)
+                        Text(text = label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = if (isSelected) SurfaceWhite else DarkTeal)
                     }
                 }
             }
@@ -713,8 +773,9 @@ private fun NotificationPreferencesCard(
             // Trigger Test Notification Button
             Button(
                 onClick = onTestAlert,
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = PrimaryTeal)
+                modifier = Modifier.fillMaxWidth().height(50.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = DarkTeal),
+                shape = CircleShape
             ) {
                 Icon(imageVector = Icons.Default.NotificationsActive, contentDescription = null, tint = SurfaceWhite, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(8.dp))
@@ -730,6 +791,6 @@ private fun getRiskColor(level: RiskLevel): Color {
         RiskLevel.MODERATE -> HeatAmber
         RiskLevel.HIGH -> HeatOrange
         RiskLevel.EXTREME -> HeatRed
-        else -> PrimaryTeal
+        else -> DarkTeal
     }
 }

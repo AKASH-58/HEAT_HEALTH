@@ -23,10 +23,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.HealthAndSafety
-import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -46,7 +44,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -66,8 +63,9 @@ import com.heathealth.app.ui.components.RiskIndicatorCard
 import com.heathealth.app.ui.components.SafetyRecommendationsCard
 import com.heathealth.app.ui.components.WeatherSummaryCard
 import com.heathealth.app.ui.theme.BorderLight
-import com.heathealth.app.ui.theme.PrimaryTeal
-import com.heathealth.app.ui.theme.PrimaryTealLight
+import com.heathealth.app.ui.theme.DarkTeal
+import com.heathealth.app.ui.theme.PaleAqua
+import com.heathealth.app.ui.theme.SoftMint
 import com.heathealth.app.ui.theme.SurfaceWhite
 import com.heathealth.app.ui.theme.TextPrimary
 import com.heathealth.app.ui.theme.TextSecondary
@@ -126,7 +124,7 @@ fun DashboardScreen(
     }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background
+        containerColor = SoftMint
     ) { innerPadding ->
         Box(
             modifier = Modifier
@@ -137,7 +135,7 @@ fun DashboardScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 // Time-aware Student Greeting Header
@@ -148,8 +146,8 @@ fun DashboardScreen(
 
                 if (uiState.isRefreshing) {
                     LinearProgressIndicator(
-                        modifier = Modifier.fillMaxWidth(),
-                        color = PrimaryTeal
+                        modifier = Modifier.fillMaxWidth().clip(CircleShape),
+                        color = DarkTeal
                     )
                 }
 
@@ -164,7 +162,7 @@ fun DashboardScreen(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            CircularProgressIndicator(color = PrimaryTeal)
+                            CircularProgressIndicator(color = DarkTeal)
                             Text(
                                 text = stringResource(R.string.fetching_weather_evaluating_risk),
                                 style = MaterialTheme.typography.bodyMedium,
@@ -232,232 +230,40 @@ fun DashboardScreen(
                     )
 
                     // Risk History & Trends Shortcut Card
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .border(1.dp, BorderLight, RoundedCornerShape(16.dp))
-                            .clickable { onNavigateToRiskHistory() },
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = SurfaceWhite)
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Analytics,
-                                    contentDescription = "Risk Trends",
-                                    tint = PrimaryTeal,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                                Column {
-                                    Text(
-                                        text = stringResource(R.string.heat_risk_history_trends),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = TextPrimary
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.view_recorded_prediction_trends),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = TextSecondary
-                                    )
-                                }
-                            }
-
-                            Button(
-                                onClick = onNavigateToRiskHistory,
-                                modifier = Modifier.height(44.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = PrimaryTeal),
-                                shape = RoundedCornerShape(10.dp)
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.btn_view),
-                                    color = com.heathealth.app.ui.theme.SurfaceWhite,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
-                    }
+                    FeatureShortcutCard(
+                        title = stringResource(R.string.heat_risk_history_trends),
+                        subtitle = stringResource(R.string.view_recorded_prediction_trends),
+                        icon = Icons.Default.Analytics,
+                        buttonText = stringResource(R.string.btn_view),
+                        onClick = onNavigateToRiskHistory
+                    )
 
                     // Academic & Well-being Collision Detector Card
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .border(1.dp, BorderLight, RoundedCornerShape(16.dp))
-                            .clickable { onNavigateToAcademicWellbeing() },
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = SurfaceWhite)
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.HealthAndSafety,
-                                    contentDescription = "Academic Collision Detector",
-                                    tint = PrimaryTeal,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                                Column {
-                                    Text(
-                                        text = "Academic & Well-being Detector",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = TextPrimary
-                                    )
-                                    Text(
-                                        text = "Detect exam deadlines & recovery collisions",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = TextSecondary
-                                    )
-                                }
-                            }
-
-                            Button(
-                                onClick = onNavigateToAcademicWellbeing,
-                                modifier = Modifier.height(44.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = PrimaryTeal),
-                                shape = RoundedCornerShape(10.dp)
-                            ) {
-                                Text(
-                                    text = "Open",
-                                    color = com.heathealth.app.ui.theme.SurfaceWhite,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
-                    }
+                    FeatureShortcutCard(
+                        title = "Academic & Well-being Detector",
+                        subtitle = "Detect exam deadlines & recovery collisions",
+                        icon = Icons.Default.HealthAndSafety,
+                        buttonText = "Open",
+                        onClick = onNavigateToAcademicWellbeing
+                    )
 
                     // Explainable Early Warning System Card
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .border(1.dp, BorderLight, RoundedCornerShape(16.dp))
-                            .clickable { onNavigateToEarlyWarningDashboard() },
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = SurfaceWhite)
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.NotificationsActive,
-                                    contentDescription = "Early Warning System",
-                                    tint = PrimaryTeal,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                                Column {
-                                    Text(
-                                        text = "Explainable Early Warnings",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = TextPrimary
-                                    )
-                                    Text(
-                                        text = "View 7-day workload & well-being risk trends",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = TextSecondary
-                                    )
-                                }
-                            }
-
-                            Button(
-                                onClick = onNavigateToEarlyWarningDashboard,
-                                modifier = Modifier.height(44.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = PrimaryTeal),
-                                shape = RoundedCornerShape(10.dp)
-                            ) {
-                                Text(
-                                    text = "View",
-                                    color = com.heathealth.app.ui.theme.SurfaceWhite,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
-                    }
+                    FeatureShortcutCard(
+                        title = "Explainable Early Warnings",
+                        subtitle = "View 7-day workload & well-being risk trends",
+                        icon = Icons.Default.NotificationsActive,
+                        buttonText = "View",
+                        onClick = onNavigateToEarlyWarningDashboard
+                    )
 
                     // Personalized Interventions & Study Planner Card
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .border(1.dp, BorderLight, RoundedCornerShape(16.dp))
-                            .clickable { onNavigateToInterventions() },
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = SurfaceWhite)
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Analytics,
-                                    contentDescription = "Personalized Interventions",
-                                    tint = PrimaryTeal,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                                Column {
-                                    Text(
-                                        text = "Personalized Interventions",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = TextPrimary
-                                    )
-                                    Text(
-                                        text = "Adaptive recommendations & study planner",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = TextSecondary
-                                    )
-                                }
-                            }
-
-                            Button(
-                                onClick = onNavigateToInterventions,
-                                modifier = Modifier.height(44.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = PrimaryTeal),
-                                shape = RoundedCornerShape(10.dp)
-                            ) {
-                                Text(
-                                    text = "Open",
-                                    color = com.heathealth.app.ui.theme.SurfaceWhite,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
-                    }
+                    FeatureShortcutCard(
+                        title = "Personalized Interventions",
+                        subtitle = "Adaptive recommendations & study planner",
+                        icon = Icons.Default.Analytics,
+                        buttonText = "Open",
+                        onClick = onNavigateToInterventions
+                    )
 
                     // Custom ML Risk Simulator
                     CustomMlPredictorCard(
@@ -480,8 +286,84 @@ fun DashboardScreen(
                         disclaimerText = uiState.disclaimer
                     )
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(20.dp))
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FeatureShortcutCard(
+    title: String,
+    subtitle: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    buttonText: String,
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, BorderLight, RoundedCornerShape(24.dp))
+            .clickable { onClick() },
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(18.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                modifier = Modifier.weight(1f)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(42.dp)
+                        .clip(CircleShape)
+                        .background(PaleAqua),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = title,
+                        tint = DarkTeal,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+
+                Column {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = TextPrimary
+                    )
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextSecondary
+                    )
+                }
+            }
+
+            Button(
+                onClick = onClick,
+                modifier = Modifier.height(42.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = DarkTeal),
+                shape = CircleShape
+            ) {
+                Text(
+                    text = buttonText,
+                    color = SurfaceWhite,
+                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.labelMedium
+                )
             }
         }
     }
@@ -509,13 +391,13 @@ private fun DashboardGreetingHeader(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
             modifier = Modifier.weight(1f)
         ) {
             HeatHealthLogo(
                 modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .size(46.dp)
+                    .clip(RoundedCornerShape(14.dp))
             )
 
             Column {
@@ -536,14 +418,14 @@ private fun DashboardGreetingHeader(
         IconButton(
             onClick = onNavigateToAlerts,
             modifier = Modifier
-                .size(40.dp)
+                .size(42.dp)
                 .clip(CircleShape)
-                .background(PrimaryTealLight)
+                .background(PaleAqua)
         ) {
             Icon(
                 imageVector = Icons.Default.NotificationsActive,
                 contentDescription = stringResource(R.string.smart_heat_alerts),
-                tint = PrimaryTeal,
+                tint = DarkTeal,
                 modifier = Modifier.size(20.dp)
             )
         }
@@ -556,60 +438,77 @@ private fun ErrorCardView(
     onRetry: () -> Unit,
     onLoadSample: () -> Unit
 ) {
-    Column(
+    Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 24.dp, horizontal = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .border(1.dp, BorderLight, RoundedCornerShape(24.dp)),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = SurfaceWhite)
     ) {
-        Icon(
-            imageVector = Icons.Default.CloudOff,
-            contentDescription = "Connection Error",
-            tint = MaterialTheme.colorScheme.error,
-            modifier = Modifier.size(48.dp)
-        )
-
-        Text(
-            text = stringResource(R.string.backend_connection_issue),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = TextPrimary
-        )
-
-        Text(
-            text = errorMessage,
-            style = MaterialTheme.typography.bodyMedium,
-            color = TextSecondary,
-            textAlign = TextAlign.Center
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Button(
-                onClick = onRetry,
-                modifier = Modifier.height(44.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = PrimaryTeal),
-                shape = RoundedCornerShape(10.dp)
+            Box(
+                modifier = Modifier
+                    .size(52.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.error.copy(alpha = 0.12f)),
+                contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = Icons.Default.Refresh,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
+                    imageVector = Icons.Default.CloudOff,
+                    contentDescription = "Connection Error",
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(28.dp)
                 )
-                Spacer(modifier = Modifier.size(6.dp))
-                Text(stringResource(R.string.btn_retry), fontWeight = FontWeight.Bold)
             }
 
-            OutlinedButton(
-                onClick = onLoadSample,
-                modifier = Modifier.height(44.dp),
-                shape = RoundedCornerShape(10.dp)
+            Text(
+                text = stringResource(R.string.backend_connection_issue),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = TextPrimary
+            )
+
+            Text(
+                text = errorMessage,
+                style = MaterialTheme.typography.bodyMedium,
+                color = TextSecondary,
+                textAlign = TextAlign.Center
+            )
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text(stringResource(R.string.btn_view_offline_demo), fontWeight = FontWeight.SemiBold)
+                Button(
+                    onClick = onRetry,
+                    modifier = Modifier.height(48.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = DarkTeal),
+                    shape = CircleShape
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Refresh,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.size(6.dp))
+                    Text(stringResource(R.string.btn_retry), fontWeight = FontWeight.Bold)
+                }
+
+                OutlinedButton(
+                    onClick = onLoadSample,
+                    modifier = Modifier.height(48.dp),
+                    shape = CircleShape,
+                    colors = ButtonDefaults.outlinedButtonColors(containerColor = PaleAqua.copy(alpha = 0.5f), contentColor = DarkTeal)
+                ) {
+                    Text(stringResource(R.string.btn_view_offline_demo), fontWeight = FontWeight.Bold)
+                }
             }
         }
     }

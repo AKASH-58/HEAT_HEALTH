@@ -38,14 +38,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.heathealth.app.data.model.CampusFacility
 import com.heathealth.app.data.model.College
 import com.heathealth.app.data.model.FacilityCategory
 import com.heathealth.app.ui.theme.BorderLight
-import com.heathealth.app.ui.theme.PrimaryTeal
-import com.heathealth.app.ui.theme.PrimaryTealLight
+import com.heathealth.app.ui.theme.DarkTeal
+import com.heathealth.app.ui.theme.HeatGreen
+import com.heathealth.app.ui.theme.HeatRed
+import com.heathealth.app.ui.theme.PaleAqua
 import com.heathealth.app.ui.theme.SurfaceWhite
 import com.heathealth.app.ui.theme.TextPrimary
 import com.heathealth.app.ui.theme.TextSecondary
@@ -86,10 +89,10 @@ fun InteractiveCampusMapView(
             modifier
                 .fillMaxWidth()
                 .height(360.dp)
-                .border(1.dp, BorderLight, RoundedCornerShape(16.dp))
+                .border(1.dp, BorderLight, RoundedCornerShape(24.dp))
         },
-        shape = if (isFullscreen) RoundedCornerShape(0.dp) else RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = PrimaryTealLight.copy(alpha = 0.3f))
+        shape = if (isFullscreen) RoundedCornerShape(0.dp) else RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = PaleAqua.copy(alpha = 0.3f))
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             AndroidView(
@@ -121,7 +124,7 @@ fun InteractiveCampusMapView(
                             position = GeoPoint(college.latitude, college.longitude)
                             title = college.name
                             snippet = "Campus Center • ${college.address}"
-                            icon = createCollegeMarkerDrawable(context, PrimaryTeal.toArgb())
+                            icon = createCollegeMarkerDrawable(context, DarkTeal.toArgb())
                         }
                         mapView.overlays.add(collegeMarker)
                     }
@@ -133,10 +136,10 @@ fun InteractiveCampusMapView(
 
                         val isSelected = facility.id == selectedFacility?.id
                         val categoryColor = when (facility.category) {
-                            FacilityCategory.DRINKING_WATER -> PrimaryTeal
-                            FacilityCategory.SHADED_AREA -> Color(0xFF2E7D32)
+                            FacilityCategory.DRINKING_WATER -> DarkTeal
+                            FacilityCategory.SHADED_AREA -> HeatGreen
                             FacilityCategory.COOL_INDOOR_SPACE -> Color(0xFF0288D1)
-                            FacilityCategory.FIRST_AID -> Color(0xFFD32F2F)
+                            FacilityCategory.FIRST_AID -> HeatRed
                         }
 
                         val marker = Marker(mapView).apply {
@@ -167,14 +170,14 @@ fun InteractiveCampusMapView(
             Column(
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .padding(12.dp)
-                    .clip(RoundedCornerShape(8.dp))
+                    .padding(14.dp)
+                    .clip(RoundedCornerShape(16.dp))
                     .background(SurfaceWhite.copy(alpha = 0.92f))
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                Text("Geographic Campus Map", style = MaterialTheme.typography.labelMedium, color = TextPrimary)
-                Text(selectedCollege?.name ?: "Bengaluru, Karnataka", style = MaterialTheme.typography.labelSmall, color = PrimaryTeal)
+                Text("Geographic Campus Map", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = TextPrimary)
+                Text(selectedCollege?.name ?: "Bengaluru, Karnataka", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = DarkTeal)
                 Text("© OpenStreetMap contributors", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
             }
 
@@ -182,14 +185,14 @@ fun InteractiveCampusMapView(
             Column(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(12.dp),
+                    .padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 // Fullscreen Expand / Exit Toggle Button
                 IconButton(
                     onClick = onToggleFullscreen,
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(42.dp)
                         .clip(CircleShape)
                         .background(SurfaceWhite.copy(alpha = 0.95f))
                         .border(1.dp, BorderLight, CircleShape)
@@ -197,7 +200,7 @@ fun InteractiveCampusMapView(
                     Icon(
                         imageVector = if (isFullscreen) Icons.Default.CloseFullscreen else Icons.Default.Fullscreen,
                         contentDescription = if (isFullscreen) "Exit Fullscreen" else "Expand Fullscreen Map",
-                        tint = PrimaryTeal
+                        tint = DarkTeal
                     )
                 }
 
@@ -205,7 +208,7 @@ fun InteractiveCampusMapView(
                 IconButton(
                     onClick = onMyLocationClicked,
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(42.dp)
                         .clip(CircleShape)
                         .background(SurfaceWhite.copy(alpha = 0.95f))
                         .border(1.dp, BorderLight, CircleShape)
@@ -213,7 +216,7 @@ fun InteractiveCampusMapView(
                     Icon(
                         imageVector = Icons.Default.MyLocation,
                         contentDescription = "My Location",
-                        tint = PrimaryTeal
+                        tint = DarkTeal
                     )
                 }
             }
@@ -223,9 +226,9 @@ fun InteractiveCampusMapView(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .padding(12.dp)
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(CircleShape)
                         .background(SurfaceWhite.copy(alpha = 0.92f))
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {

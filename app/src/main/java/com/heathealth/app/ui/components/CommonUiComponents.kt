@@ -42,12 +42,14 @@ import com.heathealth.app.data.model.DataSource
 import com.heathealth.app.data.model.FacilityCategory
 import com.heathealth.app.data.model.RiskLevel
 import com.heathealth.app.ui.theme.BorderLight
+import com.heathealth.app.ui.theme.DarkTeal
 import com.heathealth.app.ui.theme.HeatAmber
 import com.heathealth.app.ui.theme.HeatGreen
 import com.heathealth.app.ui.theme.HeatOrange
 import com.heathealth.app.ui.theme.HeatRed
-import com.heathealth.app.ui.theme.PrimaryBlue
-import com.heathealth.app.ui.theme.PrimaryBlueLight
+import com.heathealth.app.ui.theme.PaleAqua
+import com.heathealth.app.ui.theme.StatusDanger
+import com.heathealth.app.ui.theme.StatusWarning
 import com.heathealth.app.ui.theme.SurfaceWhite
 import com.heathealth.app.ui.theme.TextPrimary
 import com.heathealth.app.ui.theme.TextSecondary
@@ -68,20 +70,20 @@ fun ScreenHeader(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
             modifier = Modifier.weight(1f)
         ) {
             Box(
                 modifier = Modifier
-                    .size(44.dp)
+                    .size(46.dp)
                     .clip(CircleShape)
-                    .background(PrimaryBlueLight),
+                    .background(PaleAqua),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = title,
-                    tint = PrimaryBlue,
+                    tint = DarkTeal,
                     modifier = Modifier.size(24.dp)
                 )
             }
@@ -103,7 +105,7 @@ fun ScreenHeader(
 
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             extraAction?.invoke()
 
@@ -111,14 +113,14 @@ fun ScreenHeader(
                 IconButton(
                     onClick = onNavigateToAlerts,
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(42.dp)
                         .clip(CircleShape)
-                        .background(PrimaryBlueLight)
+                        .background(PaleAqua)
                 ) {
                     Icon(
                         imageVector = Icons.Default.NotificationsActive,
                         contentDescription = stringResource(R.string.smart_heat_alerts),
-                        tint = PrimaryBlue,
+                        tint = DarkTeal,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -163,19 +165,19 @@ fun SectionHeader(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             if (icon != null) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = PrimaryBlue,
-                    modifier = Modifier.size(20.dp)
+                    tint = DarkTeal,
+                    modifier = Modifier.size(22.dp)
                 )
             }
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = TextPrimary
             )
@@ -196,16 +198,16 @@ fun RiskBadge(
         RiskLevel.MODERATE -> HeatAmber to HeatAmber.copy(alpha = 0.15f)
         RiskLevel.HIGH -> HeatOrange to HeatOrange.copy(alpha = 0.12f)
         RiskLevel.VERY_HIGH, RiskLevel.EXTREME -> HeatRed to HeatRed.copy(alpha = 0.12f)
-        else -> PrimaryBlue to PrimaryBlueLight
+        else -> DarkTeal to PaleAqua
     }
 
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(8.dp))
+            .clip(CircleShape)
             .background(bgColor)
-            .padding(horizontal = 8.dp, vertical = 4.dp),
+            .padding(horizontal = 10.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Box(
             modifier = Modifier
@@ -228,25 +230,25 @@ fun DataSourceBadge(
     modifier: Modifier = Modifier
 ) {
     val (text, color, bgColor) = when (dataSource) {
-        DataSource.LIVE -> Triple(stringResource(R.string.live_data), PrimaryBlue, PrimaryBlue.copy(alpha = 0.12f))
+        DataSource.LIVE -> Triple(stringResource(R.string.live_data), DarkTeal, DarkTeal.copy(alpha = 0.12f))
         DataSource.CACHED -> Triple(stringResource(R.string.cached_data_offline), HeatAmber, HeatAmber.copy(alpha = 0.15f))
-        DataSource.DEMO -> Triple(stringResource(R.string.demonstration_data), PrimaryBlue, PrimaryBlueLight)
-        DataSource.UNAVAILABLE -> Triple(stringResource(R.string.unavailable), MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.errorContainer)
+        DataSource.DEMO -> Triple(stringResource(R.string.demonstration_data), DarkTeal, PaleAqua)
+        DataSource.UNAVAILABLE -> Triple(stringResource(R.string.unavailable), StatusDanger, StatusDanger.copy(alpha = 0.12f))
     }
 
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(8.dp))
+            .clip(CircleShape)
             .background(bgColor)
-            .padding(horizontal = 8.dp, vertical = 4.dp),
+            .padding(horizontal = 10.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Icon(
             imageVector = Icons.Default.Info,
             contentDescription = text,
             tint = color,
-            modifier = Modifier.size(12.dp)
+            modifier = Modifier.size(14.dp)
         )
         Text(
             text = text,
@@ -268,10 +270,10 @@ fun PrimaryButton(
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.height(48.dp),
-        shape = RoundedCornerShape(12.dp),
+        modifier = modifier.height(50.dp),
+        shape = CircleShape,
         colors = ButtonDefaults.buttonColors(
-            containerColor = PrimaryBlue,
+            containerColor = DarkTeal,
             contentColor = SurfaceWhite
         )
     ) {
@@ -294,15 +296,18 @@ fun SecondaryButton(
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.height(48.dp),
-        shape = RoundedCornerShape(12.dp),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary)
+        modifier = modifier.height(50.dp),
+        shape = CircleShape,
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = PaleAqua.copy(alpha = 0.5f),
+            contentColor = DarkTeal
+        )
     ) {
         if (icon != null) {
             Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(8.dp))
         }
-        Text(text = text, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+        Text(text = text, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -316,9 +321,10 @@ fun ErrorCardView(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .border(1.dp, BorderLight, RoundedCornerShape(16.dp)),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = SurfaceWhite)
+            .border(1.dp, BorderLight, RoundedCornerShape(24.dp)),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(
             modifier = Modifier
@@ -327,16 +333,24 @@ fun ErrorCardView(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Icon(
-                imageVector = Icons.Default.CloudOff,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.error,
-                modifier = Modifier.size(44.dp)
-            )
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(CircleShape)
+                    .background(StatusDanger.copy(alpha = 0.12f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.CloudOff,
+                    contentDescription = null,
+                    tint = StatusDanger,
+                    modifier = Modifier.size(28.dp)
+                )
+            }
 
             Text(
                 text = stringResource(R.string.backend_connection_issue),
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = TextPrimary
             )

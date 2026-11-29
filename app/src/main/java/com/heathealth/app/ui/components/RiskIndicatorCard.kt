@@ -31,11 +31,13 @@ import androidx.compose.ui.unit.dp
 import com.heathealth.app.R
 import com.heathealth.app.data.model.RiskLevel
 import com.heathealth.app.data.model.RiskPrediction
+import com.heathealth.app.ui.theme.DarkTeal
 import com.heathealth.app.ui.theme.HeatAmber
+import com.heathealth.app.ui.theme.HeatGreen
 import com.heathealth.app.ui.theme.HeatOrange
+import com.heathealth.app.ui.theme.HeatRed
 import com.heathealth.app.ui.theme.HeatRiskBg
 import com.heathealth.app.ui.theme.HeatRiskBorder
-import com.heathealth.app.ui.theme.PrimaryTeal
 import com.heathealth.app.ui.theme.SurfaceWhite
 import com.heathealth.app.ui.theme.TextPrimary
 import com.heathealth.app.ui.theme.TextSecondary
@@ -46,25 +48,25 @@ fun RiskIndicatorCard(
     factors: List<String> = emptyList(),
 ) {
     val levelColor = when (riskPrediction.level) {
-        RiskLevel.LOW -> Color(0xFF2E7D32) // Green
-        RiskLevel.MODERATE -> HeatAmber      // Amber
-        RiskLevel.HIGH -> HeatOrange        // Orange
-        RiskLevel.VERY_HIGH, RiskLevel.EXTREME -> Color(0xFFC62828) // Red
-        else -> PrimaryTeal
+        RiskLevel.LOW -> HeatGreen
+        RiskLevel.MODERATE -> HeatAmber
+        RiskLevel.HIGH -> HeatOrange
+        RiskLevel.VERY_HIGH, RiskLevel.EXTREME -> HeatRed
+        else -> DarkTeal
     }
 
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.dp, HeatRiskBorder, RoundedCornerShape(16.dp)),
-        shape = RoundedCornerShape(16.dp),
+            .border(1.dp, HeatRiskBorder, RoundedCornerShape(24.dp)),
+        shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = HeatRiskBg),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp)
+                .padding(20.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -73,17 +75,26 @@ fun RiskIndicatorCard(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Warning,
-                        contentDescription = "Risk Indicator",
-                        tint = levelColor,
-                        modifier = Modifier.size(24.dp)
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(levelColor.copy(alpha = 0.15f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Warning,
+                            contentDescription = "Risk Indicator",
+                            tint = levelColor,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                     Text(
                         text = stringResource(R.string.risk_level_title, riskPrediction.level.getLocalizedName()),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
                         color = TextPrimary
                     )
                 }
@@ -95,13 +106,13 @@ fun RiskIndicatorCard(
                     fontWeight = FontWeight.Bold,
                     color = levelColor,
                     modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(CircleShape)
                         .background(SurfaceWhite)
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                        .padding(horizontal = 10.dp, vertical = 5.dp)
                 )
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
             // Risk Level Category Display with Text + Color Indicator
             Row(
@@ -118,9 +129,9 @@ fun RiskIndicatorCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(CircleShape)
                         .background(levelColor.copy(alpha = 0.15f))
-                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                        .padding(horizontal = 14.dp, vertical = 6.dp)
                 ) {
                     Box(
                         modifier = Modifier
@@ -130,7 +141,8 @@ fun RiskIndicatorCard(
                     )
                     Text(
                         text = riskPrediction.level.getLocalizedName(),
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
                         color = levelColor
                     )
                 }
@@ -144,7 +156,7 @@ fun RiskIndicatorCard(
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
             Text(
                 text = riskPrediction.description,
@@ -154,20 +166,21 @@ fun RiskIndicatorCard(
 
             // Main Contributing Factors Section
             if (factors.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(16.dp))
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Warning,
                         contentDescription = "Factors",
-                        tint = PrimaryTeal,
+                        tint = DarkTeal,
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
                         text = stringResource(R.string.contributing_factors),
                         style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
                         color = TextPrimary
                     )
                 }
@@ -183,7 +196,7 @@ fun RiskIndicatorCard(
                         Text(
                             text = "•",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = PrimaryTeal
+                            color = DarkTeal
                         )
                         Text(
                             text = factor,
