@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Assignment
+import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
@@ -31,10 +32,14 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.NightlightRound
 import androidx.compose.material.icons.filled.Psychology
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -53,13 +58,16 @@ import androidx.compose.material3.TabRow
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -70,6 +78,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.heathealth.app.data.local.entity.AcademicEventEntity
 import com.heathealth.app.data.model.InterventionCategory
 import com.heathealth.app.data.model.InterventionPriority
 import com.heathealth.app.data.model.InterventionStatus
@@ -82,6 +91,7 @@ import com.heathealth.app.ui.theme.HeatGreen
 import com.heathealth.app.ui.theme.HeatOrange
 import com.heathealth.app.ui.theme.HeatRed
 import com.heathealth.app.ui.theme.PrimaryBlue
+import com.heathealth.app.ui.theme.PrimaryBlueDark
 import com.heathealth.app.ui.theme.PrimaryBlueLight
 import com.heathealth.app.ui.theme.SurfaceWhite
 import com.heathealth.app.ui.theme.TextPrimary
@@ -101,6 +111,8 @@ fun PersonalizedInterventionsScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
+    var selectedEventForModal by remember { mutableStateOf<String?>(null) }
+    var historyFilter by remember { mutableStateOf("All") }
 
     LaunchedEffect(uiState.userMessage) {
         uiState.userMessage?.let { msg ->
@@ -122,7 +134,7 @@ fun PersonalizedInterventionsScreen(
                             color = SurfaceWhite
                         )
                         Text(
-                            text = "Adaptive Action Engine & Study Planner",
+                            text = "Action Recommendations & Study Pacing",
                             fontSize = 12.sp,
                             color = SurfaceWhite.copy(alpha = 0.8f)
                         )
@@ -137,6 +149,15 @@ fun PersonalizedInterventionsScreen(
                                 tint = SurfaceWhite
                             )
                         }
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { viewModel.refreshRecommendations() }) {
+                        Icon(
+                            imageVector = Icons.Default.Refresh,
+                            contentDescription = "Refresh Recommendations",
+                            tint = SurfaceWhite
+                        )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = DeepNavy)
@@ -209,12 +230,18 @@ fun PersonalizedInterventionsScreen(
             ) {
                 when (uiState.selectedTab) {
                     0 -> {
-                        // Section A: Overview Stats
+                        // Section 1: Non-Clinical Prototype Notice
+                        item {
+                            NonClinicalInterventionNoticeCard()
+                        }
+
+                        // Section 2: Overview Stats
                         item {
                             InterventionOverviewCard(
                                 activeCount = uiState.activeInterventions.size,
                                 highPriorityCount = uiState.activeInterventions.count { it.priority == InterventionPriority.HIGH },
-                                completedCount = uiState.completedInterventions.size
+                                completedCount = uiState.completedInterventions.size,
+                                dismissedCount = uiState.dismissedInterventions.size
                             )
                         }
 
@@ -241,12 +268,66 @@ fun PersonalizedInterventionsScreen(
                                 EmptyInterventionsCard()
                             }
                         } else {
-                            items(uiState.filteredInterventions, key = { it.id }) { item ->
-                                ActiveInterventionCard(
-                                    intervention = item,
-                                    onComplete = { viewModel.completeIntervention(item.id) },
-                                    onDismiss = { viewModel.dismissIntervention(item.id) }
-                                )
+                            // Priority Grouped Sections
+                            val highPriorityList = uiState.filteredInterventions.filter { it.priority == InterventionPriority.HIGH }
+                            val mediumPriorityList = uiState.filteredInterventions.filter { it.priority == InterventionPriority.MEDIUM }
+                            val lowPriorityList = uiState.filteredInterventions.filter { it.priority == InterventionPriority.LOW }
+
+                            if (highPriorityList.isNotEmpty()) {
+                                item {
+                                    Text(
+                                        text = "High Priority Recommendations (${highPriorityList.size})",
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 15.sp,
+                                        color = HeatRed
+                                    )
+                                }
+                                items(highPriorityList, key = { it.id }) { item ->
+                                    ActiveInterventionCard(
+                                        intervention = item,
+                                        onComplete = { viewModel.completeIntervention(item.id) },
+                                        onDismiss = { viewModel.dismissIntervention(item.id) },
+                                        onViewRelatedEvent = { selectedEventForModal = it }
+                                    )
+                                }
+                            }
+
+                            if (mediumPriorityList.isNotEmpty()) {
+                                item {
+                                    Text(
+                                        text = "Medium Priority Recommendations (${mediumPriorityList.size})",
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 15.sp,
+                                        color = HeatOrange
+                                    )
+                                }
+                                items(mediumPriorityList, key = { it.id }) { item ->
+                                    ActiveInterventionCard(
+                                        intervention = item,
+                                        onComplete = { viewModel.completeIntervention(item.id) },
+                                        onDismiss = { viewModel.dismissIntervention(item.id) },
+                                        onViewRelatedEvent = { selectedEventForModal = it }
+                                    )
+                                }
+                            }
+
+                            if (lowPriorityList.isNotEmpty()) {
+                                item {
+                                    Text(
+                                        text = "General Well-being & Pacing Recommendations (${lowPriorityList.size})",
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 15.sp,
+                                        color = HeatGreen
+                                    )
+                                }
+                                items(lowPriorityList, key = { it.id }) { item ->
+                                    ActiveInterventionCard(
+                                        intervention = item,
+                                        onComplete = { viewModel.completeIntervention(item.id) },
+                                        onDismiss = { viewModel.dismissIntervention(item.id) },
+                                        onViewRelatedEvent = { selectedEventForModal = it }
+                                    )
+                                }
                             }
                         }
                     }
@@ -277,7 +358,31 @@ fun PersonalizedInterventionsScreen(
                     }
                     2 -> {
                         // History View
-                        if (uiState.historyInterventions.isEmpty()) {
+                        item {
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                val filters = listOf("All", "Completed", "Dismissed", "Superseded")
+                                items(filters) { f ->
+                                    FilterChip(
+                                        selected = historyFilter.equals(f, ignoreCase = true),
+                                        onClick = { historyFilter = f },
+                                        label = { Text(f, fontSize = 12.sp) },
+                                        colors = FilterChipDefaults.filterChipColors(
+                                            selectedContainerColor = PrimaryBlue,
+                                            selectedLabelColor = SurfaceWhite
+                                        )
+                                    )
+                                }
+                            }
+                        }
+
+                        val displayedHistory = when (historyFilter) {
+                            "Completed" -> uiState.historyInterventions.filter { it.status == InterventionStatus.COMPLETED }
+                            "Dismissed" -> uiState.historyInterventions.filter { it.status == InterventionStatus.DISMISSED }
+                            "Superseded" -> uiState.historyInterventions.filter { it.status == InterventionStatus.SUPERSEDED }
+                            else -> uiState.historyInterventions
+                        }
+
+                        if (displayedHistory.isEmpty()) {
                             item {
                                 Box(
                                     modifier = Modifier
@@ -287,11 +392,11 @@ fun PersonalizedInterventionsScreen(
                                         .padding(20.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Text("No historical interventions recorded yet.", fontSize = 13.sp, color = TextSecondary)
+                                    Text("No historical interventions match the selected filter.", fontSize = 13.sp, color = TextSecondary)
                                 }
                             }
                         } else {
-                            items(uiState.historyInterventions, key = { it.id }) { item ->
+                            items(displayedHistory, key = { it.id }) { item ->
                                 HistoryInterventionCard(intervention = item)
                             }
                         }
@@ -303,10 +408,35 @@ fun PersonalizedInterventionsScreen(
 }
 
 @Composable
+fun NonClinicalInterventionNoticeCard() {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(10.dp),
+        colors = CardDefaults.cardColors(containerColor = PrimaryBlueLight),
+        border = androidx.compose.foundation.BorderStroke(1.dp, PrimaryBlue.copy(alpha = 0.25f))
+    ) {
+        Row(
+            modifier = Modifier.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(imageVector = Icons.Default.Info, contentDescription = null, tint = PrimaryBlue, modifier = Modifier.size(22.dp))
+            Spacer(modifier = Modifier.width(10.dp))
+            Text(
+                text = "Educational Prototype Notice: Recommendations are voluntary study planning and rest pacing suggestions derived from your schedule and check-in trends. They do NOT constitute medical treatment or psychological diagnosis.",
+                fontSize = 11.sp,
+                color = TextSecondary,
+                lineHeight = 16.sp
+            )
+        }
+    }
+}
+
+@Composable
 fun InterventionOverviewCard(
     activeCount: Int,
     highPriorityCount: Int,
-    completedCount: Int
+    completedCount: Int,
+    dismissedCount: Int
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -322,7 +452,7 @@ fun InterventionOverviewCard(
                 color = TextPrimary
             )
             Text(
-                text = "Tailored action recommendations based on workload and check-ins",
+                text = "Practical actions to balance academic preparation and recovery",
                 fontSize = 11.sp,
                 color = TextSecondary
             )
@@ -331,18 +461,18 @@ fun InterventionOverviewCard(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Box(
                     modifier = Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(8.dp))
                         .background(PrimaryBlueLight)
-                        .padding(10.dp)
+                        .padding(8.dp)
                 ) {
-                    Column {
-                        Text("Active", fontSize = 11.sp, color = TextSecondary)
-                        Text("$activeCount", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = PrimaryBlue)
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                        Text("Active", fontSize = 10.sp, color = TextSecondary)
+                        Text("$activeCount", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = PrimaryBlue)
                     }
                 }
 
@@ -351,11 +481,11 @@ fun InterventionOverviewCard(
                         .weight(1f)
                         .clip(RoundedCornerShape(8.dp))
                         .background(if (highPriorityCount > 0) HeatRed.copy(alpha = 0.12f) else BackgroundLight)
-                        .padding(10.dp)
+                        .padding(8.dp)
                 ) {
-                    Column {
-                        Text("High Priority", fontSize = 11.sp, color = TextSecondary)
-                        Text("$highPriorityCount", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = if (highPriorityCount > 0) HeatRed else TextPrimary)
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                        Text("High Priority", fontSize = 10.sp, color = TextSecondary)
+                        Text("$highPriorityCount", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = if (highPriorityCount > 0) HeatRed else TextPrimary)
                     }
                 }
 
@@ -364,11 +494,24 @@ fun InterventionOverviewCard(
                         .weight(1f)
                         .clip(RoundedCornerShape(8.dp))
                         .background(HeatGreen.copy(alpha = 0.12f))
-                        .padding(10.dp)
+                        .padding(8.dp)
                 ) {
-                    Column {
-                        Text("Completed", fontSize = 11.sp, color = TextSecondary)
-                        Text("$completedCount", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = HeatGreen)
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                        Text("Completed", fontSize = 10.sp, color = TextSecondary)
+                        Text("$completedCount", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = HeatGreen)
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(HeatOrange.copy(alpha = 0.12f))
+                        .padding(8.dp)
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                        Text("Dismissed", fontSize = 10.sp, color = TextSecondary)
+                        Text("$dismissedCount", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = HeatOrange)
                     }
                 }
             }
@@ -380,7 +523,8 @@ fun InterventionOverviewCard(
 fun ActiveInterventionCard(
     intervention: PersonalizedIntervention,
     onComplete: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onViewRelatedEvent: (String) -> Unit
 ) {
     val (prioBg, prioColor) = when (intervention.priority) {
         InterventionPriority.HIGH -> Pair(HeatRed.copy(alpha = 0.15f), HeatRed)
@@ -390,7 +534,7 @@ fun ActiveInterventionCard(
 
     val icon = when (intervention.category) {
         InterventionCategory.ACADEMIC_PLANNING -> Icons.Default.Schedule
-        InterventionCategory.SLEEP_RECOVERY -> Icons.Default.NightlightRound
+        InterventionCategory.SLEEP_RECOVERY -> Icons.Default.Bedtime
         InterventionCategory.STRESS_MANAGEMENT -> Icons.Default.Psychology
         InterventionCategory.ENERGY_MANAGEMENT -> Icons.Default.Speed
         InterventionCategory.GENERAL_WELLBEING -> Icons.Default.Lightbulb
@@ -424,10 +568,10 @@ fun ActiveInterventionCard(
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
                         .background(prioBg)
-                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                        .padding(horizontal = 8.dp, vertical = 3.dp)
                 ) {
                     Text(
-                        text = intervention.priority.name,
+                        text = "${intervention.priority.name} PRIORITY",
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         color = prioColor
@@ -436,12 +580,39 @@ fun ActiveInterventionCard(
             }
 
             Spacer(modifier = Modifier.height(8.dp))
-            Text(text = intervention.description, fontSize = 13.sp, color = TextSecondary)
+            Text(text = intervention.description, fontSize = 13.sp, color = TextSecondary, lineHeight = 18.sp)
 
             Spacer(modifier = Modifier.height(8.dp))
-            Text(text = "Why this is recommended: ${intervention.reason}", fontSize = 12.sp, color = TextPrimary, fontWeight = FontWeight.SemiBold)
+            Text(
+                text = "Why this is recommended: ${intervention.reason}",
+                fontSize = 12.sp,
+                color = TextPrimary,
+                fontWeight = FontWeight.SemiBold
+            )
 
-            Spacer(modifier = Modifier.height(8.dp))
+            // Related Academic Events
+            if (intervention.relatedAcademicEventIds.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(PrimaryBlueLight.copy(alpha = 0.5f))
+                        .clickable { onViewRelatedEvent(intervention.relatedAcademicEventIds.first()) }
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(imageVector = Icons.Default.Event, contentDescription = null, tint = PrimaryBlue, modifier = Modifier.size(14.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = "Related Academic Task (${intervention.relatedAcademicEventIds.size})",
+                        fontSize = 11.sp,
+                        color = PrimaryBlueDark,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -450,7 +621,17 @@ fun ActiveInterventionCard(
                     .padding(10.dp)
             ) {
                 Column {
-                    Text("Action Step (${intervention.estimatedDurationMinutes} mins):", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = PrimaryBlue)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(imageVector = Icons.Default.Lightbulb, contentDescription = null, tint = PrimaryBlue, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "Suggested Action Step (Est. ${intervention.estimatedDurationMinutes} mins)",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = PrimaryBlueDark
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(4.dp))
                     Text(intervention.recommendedAction, fontSize = 12.sp, color = TextPrimary)
                 }
             }
@@ -604,6 +785,7 @@ fun HistoryInterventionCard(intervention: PersonalizedIntervention) {
     val statusColor = when (intervention.status) {
         InterventionStatus.COMPLETED -> HeatGreen
         InterventionStatus.DISMISSED -> HeatOrange
+        InterventionStatus.SUPERSEDED -> TextSecondary
         else -> TextSecondary
     }
 
@@ -620,12 +802,21 @@ fun HistoryInterventionCard(intervention: PersonalizedIntervention) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(text = intervention.title, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = TextPrimary, modifier = Modifier.weight(1f))
-                Text(text = intervention.status.name, fontSize = 11.sp, color = statusColor, fontWeight = FontWeight.Bold)
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(statusColor.copy(alpha = 0.12f))
+                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                ) {
+                    Text(text = intervention.status.name, fontSize = 10.sp, color = statusColor, fontWeight = FontWeight.Bold)
+                }
             }
             Spacer(modifier = Modifier.height(4.dp))
             Text(text = intervention.description, fontSize = 12.sp, color = TextSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Spacer(modifier = Modifier.height(4.dp))
-            Text(text = dateStr, fontSize = 10.sp, color = TextSecondary)
+            Text(text = "Reason: ${intervention.reason}", fontSize = 11.sp, color = TextPrimary)
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(text = "Recorded: $dateStr", fontSize = 10.sp, color = TextSecondary)
         }
     }
 }

@@ -38,13 +38,24 @@ from app.weather_service import WeatherService
 from app.heat_risk_engine import BaselineHeatRiskEngine
 from app.ml_pipeline import MLPipeline, MLRiskPredictor
 
+from contextlib import asynccontextmanager
+
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
 logger = logging.getLogger("heathealth-backend")
+
+weather_service = WeatherService(timeout_seconds=5.0)
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    await weather_service.init_http_client()
+    yield
+    await weather_service.close_http_client()
 
 app = FastAPI(
     title="HeatHealth API",
     description="Heat-Health Risk Prediction & Early Warning System API",
-    version="1.0.0"
+    version="1.0.0",
+    lifespan=lifespan
 )
 
 cors_origins_env = os.getenv("CORS_ORIGINS", "*")

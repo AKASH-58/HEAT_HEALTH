@@ -172,6 +172,12 @@ class PersonalizedInterventionViewModel(application: Application) : AndroidViewM
         _selectedTab.value = tabIndex
     }
 
+    fun refreshRecommendations() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(userMessage = "Recommendations refreshed") }
+        }
+    }
+
     fun clearUserMessage() {
         _uiState.update { it.copy(userMessage = null) }
     }

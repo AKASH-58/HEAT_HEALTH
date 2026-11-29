@@ -13,15 +13,24 @@ enum class EarlyWarningRiskLevel {
     INSUFFICIENT_DATA
 }
 
+data class FactorContribution(
+    val categoryName: String,
+    val points: Int,
+    val maxPoints: Int,
+    val statusText: String
+)
+
 data class RiskAssessment(
     val assessmentId: String,
     val riskLevel: EarlyWarningRiskLevel,
     val riskScore: Int, // 0 - 100
     val assessmentTimestamp: Long = System.currentTimeMillis(),
     val contributingFactors: List<String>,
+    val factorContributions: List<FactorContribution> = emptyList(),
     val explanation: String,
     val recommendations: List<String>,
     val dataCompleteness: Float, // 0.0 to 1.0
+    val checkInsCount: Int = 0,
     val relatedAcademicEventIds: List<String>,
     val isWorkloadOnlyAssessment: Boolean = false
 )
@@ -52,12 +61,14 @@ object EarlyWarningEngine {
                 riskLevel = EarlyWarningRiskLevel.INSUFFICIENT_DATA,
                 riskScore = 0,
                 contributingFactors = listOf("Fewer than 2 voluntary check-ins and no pending academic events recorded."),
+                factorContributions = emptyList(),
                 explanation = "Not enough academic or well-being information recorded yet to generate a reliable early warning assessment.",
                 recommendations = listOf(
                     "Submit regular voluntary daily check-ins to enable early warning tracking.",
                     "Add your upcoming academic assignments and examination dates."
                 ),
                 dataCompleteness = (currentCheckIns.size / 7.0f).coerceIn(0.0f, 1.0f),
+                checkInsCount = currentCheckIns.size,
                 relatedAcademicEventIds = emptyList(),
                 isWorkloadOnlyAssessment = false
             )
@@ -108,7 +119,7 @@ object EarlyWarningEngine {
             val avgSleep = sleepEntries.map { it.sleepHours }.average().toFloat()
             if (avgSleep < 5.0f) {
                 sleepPoints += 20
-                factors.add("Self-reported sleep average is critically short (%.1f hrs/night)".format(avgSleep))
+                factors.add("Self-reported sleep average is short (%.1f hrs/night)".format(avgSleep))
             } else if (avgSleep < 6.5f) {
                 sleepPoints += 12
                 factors.add("Self-reported sleep average is below target (%.1f hrs/night)".format(avgSleep))
@@ -186,6 +197,39 @@ object EarlyWarningEngine {
 
         val isWorkloadOnly = !hasSufficientWellbeingData
 
+        val factorContributions = listOf(
+            FactorContribution(
+                categoryName = "Academic Workload",
+                points = workloadPoints,
+                maxPoints = 30,
+                statusText = if (workloadPoints >= 15) "High Load" else if (workloadPoints >= 8) "Moderate Load" else "Low Load"
+            ),
+            FactorContribution(
+                categoryName = "Sleep Pattern",
+                points = sleepPoints,
+                maxPoints = 25,
+                statusText = if (sleepEntries.isEmpty()) "No Check-ins" else if (sleepPoints >= 15) "Short Sleep" else "Normal Sleep"
+            ),
+            FactorContribution(
+                categoryName = "Stress Level",
+                points = stressPoints,
+                maxPoints = 20,
+                statusText = if (currentCheckIns.isEmpty()) "No Check-ins" else if (stressPoints >= 12) "Elevated Stress" else "Normal Stress"
+            ),
+            FactorContribution(
+                categoryName = "Energy Level",
+                points = energyPoints,
+                maxPoints = 15,
+                statusText = if (currentCheckIns.isEmpty()) "No Check-ins" else if (energyPoints >= 8) "Low Energy" else "Optimal Energy"
+            ),
+            FactorContribution(
+                categoryName = "Combined Strain",
+                points = combinedPoints,
+                maxPoints = 10,
+                statusText = if (combinedPoints > 0) "Multi-Factor Strain" else "Balanced"
+            )
+        )
+
         // Generate Explanation
         val explanation = when (riskLevel) {
             EarlyWarningRiskLevel.HIGH -> {
@@ -220,9 +264,11 @@ object EarlyWarningEngine {
             riskScore = totalScore,
             assessmentTimestamp = System.currentTimeMillis(),
             contributingFactors = factors.distinct(),
+            factorContributions = factorContributions,
             explanation = explanation,
             recommendations = recommendations,
             dataCompleteness = completeness,
+            checkInsCount = currentCheckIns.size,
             relatedAcademicEventIds = relatedEventIds.distinct(),
             isWorkloadOnlyAssessment = isWorkloadOnly
         )

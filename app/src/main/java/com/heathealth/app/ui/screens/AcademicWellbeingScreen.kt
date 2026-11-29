@@ -25,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Assignment
+import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
@@ -32,14 +33,18 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.NightlightRound
 import androidx.compose.material.icons.filled.Psychology
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.SelfImprovement
 import androidx.compose.material.icons.filled.Sort
 import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -110,6 +115,7 @@ import com.heathealth.app.util.AcademicConflict
 import com.heathealth.app.util.ConflictSeverity
 import com.heathealth.app.util.DailyWorkload
 import com.heathealth.app.util.WorkloadAnalysisResult
+import com.heathealth.app.util.WorkloadStatus
 import com.heathealth.app.viewmodel.AcademicWellbeingViewModel
 import java.time.LocalDate
 import java.time.ZoneId
@@ -129,7 +135,7 @@ fun AcademicWellbeingScreen(
     var eventToDelete by remember { mutableStateOf<AcademicEventEntity?>(null) }
     var showCheckInDialog by remember { mutableStateOf(false) }
 
-    var selectedTabIndex by remember { mutableIntStateOf(0) } // 0: Overview, 1: Planner, 2: Well-being, 3: Conflicts
+    var selectedTabIndex by remember { mutableIntStateOf(0) } // 0: Detector, 1: Collisions, 2: Timeline, 3: Well-being
 
     LaunchedEffect(uiState.userMessage) {
         uiState.userMessage?.let { msg ->
@@ -145,13 +151,13 @@ fun AcademicWellbeingScreen(
                 title = {
                     Column {
                         Text(
-                            text = "Academic & Well-being",
+                            text = "Academic Workload Analysis",
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp,
                             color = SurfaceWhite
                         )
                         Text(
-                            text = "Collision Detector & Workload Planner",
+                            text = "Workload Planner & Busy-Day Detector",
                             fontSize = 12.sp,
                             color = SurfaceWhite.copy(alpha = 0.8f)
                         )
@@ -168,6 +174,15 @@ fun AcademicWellbeingScreen(
                         }
                     }
                 },
+                actions = {
+                    IconButton(onClick = { viewModel.refreshAnalysis() }) {
+                        Icon(
+                            imageVector = Icons.Default.Refresh,
+                            contentDescription = "Refresh Analysis",
+                            tint = SurfaceWhite
+                        )
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = DeepNavy
                 )
@@ -179,7 +194,7 @@ fun AcademicWellbeingScreen(
                 containerColor = PrimaryBlue,
                 contentColor = SurfaceWhite
             ) {
-                Icon(imageVector = Icons.Default.Add, contentDescription = "Add Deadline")
+                Icon(imageVector = Icons.Default.Add, contentDescription = "Add Academic Task")
             }
         },
         containerColor = BackgroundLight
@@ -189,7 +204,7 @@ fun AcademicWellbeingScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            // Navigation Tab Row
+            // Main Navigation Tab Row
             TabRow(
                 selectedTabIndex = selectedTabIndex,
                 containerColor = SurfaceWhite,
@@ -211,19 +226,9 @@ fun AcademicWellbeingScreen(
                 Tab(
                     selected = selectedTabIndex == 1,
                     onClick = { selectedTabIndex = 1 },
-                    text = { Text("Planner", fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
-                )
-                Tab(
-                    selected = selectedTabIndex == 2,
-                    onClick = { selectedTabIndex = 2 },
-                    text = { Text("Well-being", fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
-                )
-                Tab(
-                    selected = selectedTabIndex == 3,
-                    onClick = { selectedTabIndex = 3 },
                     text = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Conflicts", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            Text("Collisions", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                             if (uiState.conflicts.isNotEmpty()) {
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Box(
@@ -244,6 +249,16 @@ fun AcademicWellbeingScreen(
                         }
                     }
                 )
+                Tab(
+                    selected = selectedTabIndex == 2,
+                    onClick = { selectedTabIndex = 2 },
+                    text = { Text("Timeline", fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
+                )
+                Tab(
+                    selected = selectedTabIndex == 3,
+                    onClick = { selectedTabIndex = 3 },
+                    text = { Text("Well-being", fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
+                )
             }
 
             LazyColumn(
@@ -254,34 +269,98 @@ fun AcademicWellbeingScreen(
             ) {
                 when (selectedTabIndex) {
                     0 -> {
+                        // Workload Status Banner
                         item {
-                            ConflictSummaryBanner(
-                                conflicts = uiState.conflicts,
-                                onNavigateToConflicts = { selectedTabIndex = 3 }
+                            WorkloadStatusBanner(
+                                analysis = uiState.workloadAnalysis,
+                                conflictsCount = uiState.conflicts.size
                             )
                         }
+
+                        // Overview Metrics
                         item {
                             OverviewMetricsCard(
                                 analysis = uiState.workloadAnalysis,
+                                conflictsCount = uiState.conflicts.size,
                                 todayCheckIn = uiState.todayCheckIn,
                                 onOpenCheckIn = { showCheckInDialog = true }
                             )
                         }
+
+                        // Weekly Workload Bar Chart Visualization
                         item {
                             WorkloadTimelineCard(
                                 analysis = uiState.workloadAnalysis,
                                 onUpdateTargetHours = { viewModel.setAvailableStudyHours(it) }
                             )
                         }
+
+                        // Busy-Days Identification Section
+                        item {
+                            BusyDaysCard(analysis = uiState.workloadAnalysis)
+                        }
+
+                        // Conflict Summary Banner
+                        item {
+                            ConflictSummaryBanner(
+                                conflicts = uiState.conflicts,
+                                onNavigateToConflicts = { selectedTabIndex = 1 }
+                            )
+                        }
+
+                        // Workload Breakdown & Top Contributor
+                        item {
+                            WorkloadBreakdownCard(analysis = uiState.workloadAnalysis)
+                        }
+
+                        // Calculation Explanation Notice
+                        item {
+                            CalculationExplanationCard(explanation = uiState.workloadAnalysis?.calculationExplanation ?: "")
+                        }
+
+                        // Upcoming Academic Responsibilities Preview
                         item {
                             UpcomingDeadlinesPreviewCard(
-                                events = uiState.filteredEvents.filter { !it.isCompleted }.take(4),
-                                onNavigateToPlanner = { selectedTabIndex = 1 },
+                                events = uiState.events.filter { !it.isCompleted }.take(5),
+                                onNavigateToPlanner = { selectedTabIndex = 2 },
                                 onToggleComplete = { viewModel.toggleCompletion(it) }
                             )
                         }
                     }
                     1 -> {
+                        // Collisions & Risk Section
+                        if (uiState.conflicts.isEmpty()) {
+                            item {
+                                EmptyStateCard(
+                                    title = "No Academic–Well-being Collisions",
+                                    description = "Your academic schedule and self-reported well-being indicators are currently in optimal balance. Keep up the great work!",
+                                    actionLabel = "View Academic Timeline",
+                                    onAction = { selectedTabIndex = 2 }
+                                )
+                            }
+                        } else {
+                            item {
+                                Text(
+                                    text = "Detected Workload & Recovery Collisions (${uiState.conflicts.size})",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 16.sp,
+                                    color = TextPrimary
+                                )
+                            }
+                            items(uiState.conflicts, key = { it.id }) { conflict ->
+                                CollisionDetailCard(
+                                    conflict = conflict,
+                                    onNavigateToRelatedEvent = { _ ->
+                                        viewModel.setCategoryFilter("All")
+                                        viewModel.setStatusFilter("All")
+                                        selectedTabIndex = 2
+                                    }
+                                )
+                            }
+                        }
+                    }
+                    2 -> {
+                        // Academic Timeline & Schedule Section
                         item {
                             PlannerFilterBar(
                                 categoryFilter = uiState.categoryFilter,
@@ -296,9 +375,9 @@ fun AcademicWellbeingScreen(
                             item {
                                 EmptyStateCard(
                                     title = "No Academic Events Found",
-                                    description = "Tap the + button to add assignments, exams, or projects.",
+                                    description = "Tap the '+' button to add assignments, examinations, laboratory submissions, or projects.",
                                     onAction = { showAddEventDialog = true },
-                                    actionLabel = "Add First Event"
+                                    actionLabel = "Add Academic Event"
                                 )
                             }
                         } else {
@@ -312,7 +391,8 @@ fun AcademicWellbeingScreen(
                             }
                         }
                     }
-                    2 -> {
+                    3 -> {
+                        // Well-being & Recovery Tracker Section
                         item {
                             WellbeingTodayCard(
                                 todayCheckIn = uiState.todayCheckIn,
@@ -320,25 +400,15 @@ fun AcademicWellbeingScreen(
                             )
                         }
                         item {
+                            CapacitySettingCard(
+                                availableStudyHours = uiState.availableStudyHoursPerDay,
+                                onUpdateTargetHours = { viewModel.setAvailableStudyHours(it) }
+                            )
+                        }
+                        item {
                             WellbeingTrendsCard(
                                 recentCheckIns = uiState.recentCheckIns
                             )
-                        }
-                    }
-                    3 -> {
-                        if (uiState.conflicts.isEmpty()) {
-                            item {
-                                EmptyStateCard(
-                                    title = "No Conflicts Identified",
-                                    description = "Your academic workload and self-reported well-being indicators are currently balanced.",
-                                    actionLabel = "View Academic Schedule",
-                                    onAction = { selectedTabIndex = 1 }
-                                )
-                            }
-                        } else {
-                            items(uiState.conflicts, key = { it.id }) { conflict ->
-                                ConflictDetailCard(conflict = conflict)
-                            }
                         }
                     }
                 }
@@ -433,6 +503,558 @@ fun AcademicWellbeingScreen(
 }
 
 @Composable
+fun WorkloadStatusBanner(
+    analysis: WorkloadAnalysisResult?,
+    conflictsCount: Int
+) {
+    val status = analysis?.overallWorkloadStatus ?: WorkloadStatus.BALANCED
+
+    val (bgColor, borderColor, icon, statusText, description) = when (status) {
+        WorkloadStatus.OVERLOADED -> Tuple5(
+            HeatRed.copy(alpha = 0.12f),
+            HeatRed.copy(alpha = 0.4f),
+            Icons.Default.Warning,
+            "HIGH WORKLOAD OVERLOAD",
+            "Heavy academic pressure with overloaded preparation hours and ${conflictsCount} active collision risk(s)."
+        )
+        WorkloadStatus.HEAVY -> Tuple5(
+            HeatOrange.copy(alpha = 0.12f),
+            HeatOrange.copy(alpha = 0.4f),
+            Icons.Default.Warning,
+            "HEAVY ACADEMIC PERIOD",
+            "Multiple upcoming deadlines with high preparation requirements. Pace study time carefully."
+        )
+        WorkloadStatus.BALANCED -> Tuple5(
+            HeatGreen.copy(alpha = 0.1f),
+            HeatGreen.copy(alpha = 0.3f),
+            Icons.Default.CheckCircle,
+            "BALANCED WORKLOAD",
+            "Academic schedule and estimated study hours are well managed within daily capacity."
+        )
+        WorkloadStatus.LIGHT -> Tuple5(
+            PrimaryBlue.copy(alpha = 0.1f),
+            PrimaryBlue.copy(alpha = 0.3f),
+            Icons.Default.Info,
+            "LIGHT ACADEMIC LOAD",
+            "Low upcoming deadline pressure. Great time to plan ahead or take recovery rest."
+        )
+    }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = bgColor),
+        border = androidx.compose.foundation.BorderStroke(1.dp, borderColor)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = if (status == WorkloadStatus.OVERLOADED) HeatRed else if (status == WorkloadStatus.HEAVY) HeatOrange else HeatGreen,
+                modifier = Modifier.size(32.dp)
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = statusText,
+                    fontWeight = FontWeight.Bold,
+                    color = TextPrimary,
+                    fontSize = 15.sp
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = description,
+                    color = TextSecondary,
+                    fontSize = 12.sp
+                )
+            }
+        }
+    }
+}
+
+private data class Tuple5<A, B, C, D, E>(
+    val first: A,
+    val second: B,
+    val third: C,
+    val fourth: D,
+    val fifth: E
+)
+
+@Composable
+fun OverviewMetricsCard(
+    analysis: WorkloadAnalysisResult?,
+    conflictsCount: Int,
+    todayCheckIn: WellbeingEntryEntity?,
+    onOpenCheckIn: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = "Workload Overview",
+                fontWeight = FontWeight.Bold,
+                fontSize = 16.sp,
+                color = TextPrimary
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                MetricBox(
+                    label = "Deadlines",
+                    value = "${analysis?.upcomingDeadlinesCount ?: 0}",
+                    subtext = "Next 7 days",
+                    icon = Icons.Default.Event,
+                    tint = PrimaryBlue,
+                    modifier = Modifier.weight(1f)
+                )
+
+                MetricBox(
+                    label = "Busy Days",
+                    value = "${analysis?.busyDaysCount ?: 0}",
+                    subtext = "${conflictsCount} risk(s)",
+                    icon = Icons.Default.Warning,
+                    tint = if ((analysis?.busyDaysCount ?: 0) > 0 || conflictsCount > 0) HeatOrange else HeatGreen,
+                    modifier = Modifier.weight(1f)
+                )
+
+                MetricBox(
+                    label = "7-Day Prep",
+                    value = "%.1fh".format(analysis?.total7DayPrepHours ?: 0f),
+                    subtext = "Est. total",
+                    icon = Icons.Default.Schedule,
+                    tint = PrimaryBlueDark,
+                    modifier = Modifier.weight(1f)
+                )
+
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(if (todayCheckIn != null) HeatGreen.copy(alpha = 0.1f) else HeatAmber.copy(alpha = 0.15f))
+                        .clickable { onOpenCheckIn() }
+                        .padding(10.dp)
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                        Icon(
+                            imageVector = if (todayCheckIn != null) Icons.Default.CheckCircle else Icons.Default.Psychology,
+                            contentDescription = null,
+                            tint = if (todayCheckIn != null) HeatGreen else HeatAmber,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = if (todayCheckIn != null) "Logged" else "Pending",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp,
+                            color = if (todayCheckIn != null) HeatGreen else HeatAmber
+                        )
+                        Text(
+                            text = "Check-in",
+                            fontSize = 10.sp,
+                            color = TextSecondary
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun MetricBox(
+    label: String,
+    value: String,
+    subtext: String,
+    icon: ImageVector,
+    tint: Color,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(BackgroundLight)
+            .padding(10.dp)
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+            Icon(imageVector = icon, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(text = value, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TextPrimary)
+            Text(text = label, fontSize = 10.sp, color = TextSecondary)
+            if (subtext.isNotBlank()) {
+                Text(text = subtext, fontSize = 9.sp, color = TextSecondary.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+@Composable
+fun WorkloadTimelineCard(
+    analysis: WorkloadAnalysisResult?,
+    onUpdateTargetHours: (Float?) -> Unit
+) {
+    var showCapacityDialog by remember { mutableStateOf(false) }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text(
+                        text = "7-Day Workload Visualization",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp,
+                        color = TextPrimary
+                    )
+                    Text(
+                        text = "Estimated prep hours vs daily study capacity limit",
+                        fontSize = 11.sp,
+                        color = TextSecondary
+                    )
+                }
+                TextButton(onClick = { showCapacityDialog = true }) {
+                    Text(
+                        text = if (analysis?.availableStudyHoursPerDay != null) "Cap: %.1fh/day".format(analysis.availableStudyHoursPerDay) else "Set Cap",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            if (analysis == null || analysis.dailyWorkloads.isEmpty()) {
+                Text(
+                    text = "No upcoming deadlines recorded.",
+                    fontSize = 12.sp,
+                    color = TextSecondary,
+                    modifier = Modifier.padding(vertical = 12.dp)
+                )
+            } else {
+                val maxHours = (analysis.dailyWorkloads.maxOfOrNull { it.estimatedHours } ?: 8.0f).coerceAtLeast(6.0f)
+
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    analysis.dailyWorkloads.forEach { day ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = day.dateLabel,
+                                fontSize = 11.sp,
+                                color = TextSecondary,
+                                modifier = Modifier.width(80.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(18.dp)
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(BorderLight)
+                            ) {
+                                val progress = (day.estimatedHours / maxHours).coerceIn(0f, 1f)
+                                val barColor = when {
+                                    day.isOverloaded -> HeatRed
+                                    day.isBusyDay -> HeatOrange
+                                    day.estimatedHours > 0f -> PrimaryBlue
+                                    else -> Color.Transparent
+                                }
+                                if (progress > 0f) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth(progress)
+                                            .fillMaxSize()
+                                            .background(barColor)
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "%.1fh".format(day.estimatedHours),
+                                fontSize = 11.sp,
+                                fontWeight = if (day.isOverloaded || day.isBusyDay) FontWeight.Bold else FontWeight.Normal,
+                                color = if (day.isOverloaded) HeatRed else if (day.isBusyDay) HeatOrange else TextPrimary,
+                                modifier = Modifier.width(42.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showCapacityDialog) {
+        var capText by remember { mutableStateOf((analysis?.availableStudyHoursPerDay ?: 6.0f).toString()) }
+        AlertDialog(
+            onDismissRequest = { showCapacityDialog = false },
+            title = { Text("Set Target Daily Capacity") },
+            text = {
+                Column {
+                    Text("Enter your target maximum study prep hours per day (e.g. 6.0 hrs):", fontSize = 12.sp)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = capText,
+                        onValueChange = { capText = it },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val floatVal = capText.toFloatOrNull()
+                    if (floatVal != null && floatVal > 0f) {
+                        onUpdateTargetHours(floatVal)
+                    }
+                    showCapacityDialog = false
+                }) {
+                    Text("Save")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCapacityDialog = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+}
+
+@Composable
+fun BusyDaysCard(analysis: WorkloadAnalysisResult?) {
+    val busyDays = analysis?.dailyWorkloads?.filter { it.isBusyDay } ?: emptyList()
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(imageVector = Icons.Default.Warning, contentDescription = null, tint = HeatOrange, modifier = Modifier.size(20.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "Busy-Day Identification (${busyDays.size})",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp,
+                    color = TextPrimary
+                )
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = "Upcoming days with high preparation demand or multiple approaching deadlines",
+                fontSize = 11.sp,
+                color = TextSecondary
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            if (busyDays.isEmpty()) {
+                Text(
+                    text = "No high-demand busy days identified in the upcoming 7 days.",
+                    fontSize = 12.sp,
+                    color = TextSecondary
+                )
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    busyDays.forEach { day ->
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(HeatOrange.copy(alpha = 0.1f))
+                                .border(1.dp, HeatOrange.copy(alpha = 0.3f), RoundedCornerShape(8.dp))
+                                .padding(10.dp)
+                        ) {
+                            Column {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "${day.dateLabel} (${day.date})",
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 13.sp,
+                                        color = TextPrimary
+                                    )
+                                    Text(
+                                        text = "%.1f prep hrs • %d task%s".format(day.estimatedHours, day.pendingEventCount, if (day.pendingEventCount > 1) "s" else ""),
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = HeatOrange
+                                    )
+                                }
+                                if (!day.busyReason.isNullOrBlank()) {
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = "Why busy: ${day.busyReason}",
+                                        fontSize = 11.sp,
+                                        color = TextSecondary
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun WorkloadBreakdownCard(analysis: WorkloadAnalysisResult?) {
+    val breakdown = analysis?.categoryBreakdown ?: emptyList()
+    val topContributor = analysis?.topWorkloadContributor
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = "Workload Breakdown by Task Category",
+                fontWeight = FontWeight.Bold,
+                fontSize = 16.sp,
+                color = TextPrimary
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = "Preparation hours distribution by academic event type",
+                fontSize = 11.sp,
+                color = TextSecondary
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            if (breakdown.isEmpty()) {
+                Text(
+                    text = "No category workload breakdown available.",
+                    fontSize = 12.sp,
+                    color = TextSecondary
+                )
+            } else {
+                val maxPrepHours = breakdown.maxOfOrNull { it.totalPrepHours } ?: 1.0f
+
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    breakdown.forEach { item ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = item.eventType,
+                                fontSize = 12.sp,
+                                color = TextPrimary,
+                                modifier = Modifier.width(130.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(14.dp)
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(BorderLight)
+                            ) {
+                                val progress = if (maxPrepHours > 0f) (item.totalPrepHours / maxPrepHours).coerceIn(0f, 1f) else 0f
+                                if (progress > 0f) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth(progress)
+                                            .fillMaxSize()
+                                            .background(PrimaryBlue)
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "%.1fh (%d)".format(item.totalPrepHours, item.taskCount),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = TextSecondary,
+                                modifier = Modifier.width(65.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (topContributor != null) {
+                Spacer(modifier = Modifier.height(14.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(PrimaryBlueLight)
+                        .padding(10.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(imageVector = Icons.Default.Star, contentDescription = null, tint = PrimaryBlue, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Column {
+                            Text("Top Workload Contributor:", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = PrimaryBlueDark)
+                            Text(
+                                text = "${topContributor.title} (${topContributor.subject}) • Due ${topContributor.dueDate} (%.1fh prep)".format(topContributor.estimatedPrepHours),
+                                fontSize = 12.sp,
+                                color = TextPrimary,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun CalculationExplanationCard(explanation: String) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(10.dp),
+        colors = CardDefaults.cardColors(containerColor = PrimaryBlueLight),
+        border = androidx.compose.foundation.BorderStroke(1.dp, PrimaryBlue.copy(alpha = 0.25f))
+    ) {
+        Row(
+            modifier = Modifier.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(imageVector = Icons.Default.Info, contentDescription = null, tint = PrimaryBlue, modifier = Modifier.size(20.dp))
+            Spacer(modifier = Modifier.width(10.dp))
+            Text(
+                text = explanation,
+                fontSize = 11.sp,
+                color = TextSecondary,
+                lineHeight = 16.sp
+            )
+        }
+    }
+}
+
+@Composable
 fun ConflictSummaryBanner(
     conflicts: List<AcademicConflict>,
     onNavigateToConflicts: () -> Unit
@@ -441,7 +1063,7 @@ fun ConflictSummaryBanner(
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(12.dp),
-            colors = CardDefaults.cardColors(containerColor = HeatGreen.copy(alpha = 0.1f)),
+            colors = CardDefaults.cardColors(containerColor = HeatGreen.copy(alpha = 0.08f)),
             border = androidx.compose.foundation.BorderStroke(1.dp, HeatGreen.copy(alpha = 0.3f))
         ) {
             Row(
@@ -459,13 +1081,13 @@ fun ConflictSummaryBanner(
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Workload & Well-being Balanced",
+                        text = "No Collision Warnings Detected",
                         fontWeight = FontWeight.Bold,
                         color = TextPrimary,
                         fontSize = 15.sp
                     )
                     Text(
-                        text = "No high-risk academic or recovery collisions detected.",
+                        text = "Academic workload and recovery indicators are aligned.",
                         color = TextSecondary,
                         fontSize = 12.sp
                     )
@@ -507,7 +1129,7 @@ fun ConflictSummaryBanner(
                         fontSize = 15.sp
                     )
                     Text(
-                        text = conflicts.firstOrNull()?.title ?: "Workload or recovery conflict identified.",
+                        text = conflicts.firstOrNull()?.title ?: "Workload or well-being risk detected.",
                         color = TextSecondary,
                         fontSize = 12.sp,
                         maxLines = 1,
@@ -523,255 +1145,6 @@ fun ConflictSummaryBanner(
                 )
             }
         }
-    }
-}
-
-@Composable
-fun OverviewMetricsCard(
-    analysis: WorkloadAnalysisResult?,
-    todayCheckIn: WellbeingEntryEntity?,
-    onOpenCheckIn: () -> Unit
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = "Dashboard Snapshot",
-                fontWeight = FontWeight.Bold,
-                fontSize = 16.sp,
-                color = TextPrimary
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                // Pending Workload Metric
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(PrimaryBlueLight)
-                        .padding(12.dp)
-                ) {
-                    Column {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(imageVector = Icons.Default.Schedule, contentDescription = null, tint = PrimaryBlue, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("7-Day Prep", fontSize = 11.sp, color = TextSecondary)
-                        }
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "%.1f hrs".format(analysis?.total7DayPrepHours ?: 0f),
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 18.sp,
-                            color = PrimaryBlueDark
-                        )
-                        Text(
-                            text = "${analysis?.upcomingDeadlinesCount ?: 0} deadlines",
-                            fontSize = 11.sp,
-                            color = TextSecondary
-                        )
-                    }
-                }
-
-                // Check-in Metric
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(if (todayCheckIn != null) HeatGreen.copy(alpha = 0.1f) else HeatAmber.copy(alpha = 0.15f))
-                        .clickable { onOpenCheckIn() }
-                        .padding(12.dp)
-                ) {
-                    Column {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = if (todayCheckIn != null) Icons.Default.CheckCircle else Icons.Default.Psychology,
-                                contentDescription = null,
-                                tint = if (todayCheckIn != null) HeatGreen else HeatAmber,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("Today's Check-in", fontSize = 11.sp, color = TextSecondary)
-                        }
-                        Spacer(modifier = Modifier.height(4.dp))
-                        if (todayCheckIn != null) {
-                            Text(
-                                text = "Logged",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 16.sp,
-                                color = HeatGreen
-                            )
-                            Text(
-                                text = "Sleep: %.1fh | Stress: %d/10".format(todayCheckIn.sleepHours, todayCheckIn.stressLevel),
-                                fontSize = 10.sp,
-                                color = TextSecondary,
-                                maxLines = 1
-                            )
-                        } else {
-                            Text(
-                                text = "Pending",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 16.sp,
-                                color = HeatAmber
-                            )
-                            Text(
-                                text = "Tap to submit today",
-                                fontSize = 10.sp,
-                                color = PrimaryBlue,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun WorkloadTimelineCard(
-    analysis: WorkloadAnalysisResult?,
-    onUpdateTargetHours: (Float?) -> Unit
-) {
-    var showCapacityDialog by remember { mutableStateOf(false) }
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    Text(
-                        text = "7-Day Workload Timeline",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp,
-                        color = TextPrimary
-                    )
-                    Text(
-                        text = "Estimated preparation hours due by date",
-                        fontSize = 11.sp,
-                        color = TextSecondary
-                    )
-                }
-                TextButton(onClick = { showCapacityDialog = true }) {
-                    Text(
-                        text = if (analysis?.availableStudyHoursPerDay != null) "Cap: %.1fh/day".format(analysis.availableStudyHoursPerDay) else "Set Cap",
-                        fontSize = 12.sp
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            if (analysis == null || analysis.dailyWorkloads.isEmpty()) {
-                Text(
-                    text = "No upcoming deadlines recorded.",
-                    fontSize = 12.sp,
-                    color = TextSecondary,
-                    modifier = Modifier.padding(vertical = 12.dp)
-                )
-            } else {
-                val maxHours = (analysis.dailyWorkloads.maxOfOrNull { it.estimatedHours } ?: 8.0f).coerceAtLeast(6.0f)
-
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    analysis.dailyWorkloads.forEach { day ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = day.dateLabel,
-                                fontSize = 11.sp,
-                                color = TextSecondary,
-                                modifier = Modifier.width(75.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(18.dp)
-                                    .clip(RoundedCornerShape(4.dp))
-                                    .background(BorderLight)
-                            ) {
-                                val progress = (day.estimatedHours / maxHours).coerceIn(0f, 1f)
-                                val barColor = when {
-                                    day.isOverloaded -> HeatRed
-                                    day.estimatedHours >= 6.0f -> HeatOrange
-                                    day.estimatedHours > 0f -> PrimaryBlue
-                                    else -> Color.Transparent
-                                }
-                                if (progress > 0f) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth(progress)
-                                            .fillMaxSize()
-                                            .background(barColor)
-                                    )
-                                }
-                            }
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "%.1fh".format(day.estimatedHours),
-                                fontSize = 11.sp,
-                                fontWeight = if (day.isOverloaded) FontWeight.Bold else FontWeight.Normal,
-                                color = if (day.isOverloaded) HeatRed else TextPrimary,
-                                modifier = Modifier.width(40.dp)
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    if (showCapacityDialog) {
-        var capText by remember { mutableStateOf((analysis?.availableStudyHoursPerDay ?: 6.0f).toString()) }
-        AlertDialog(
-            onDismissRequest = { showCapacityDialog = false },
-            title = { Text("Set Target Daily Capacity") },
-            text = {
-                Column {
-                    Text("Enter your target maximum available study prep hours per day (e.g. 6.0 hrs):", fontSize = 12.sp)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = capText,
-                        onValueChange = { capText = it },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    val floatVal = capText.toFloatOrNull()
-                    if (floatVal != null && floatVal > 0f) {
-                        onUpdateTargetHours(floatVal)
-                    }
-                    showCapacityDialog = false
-                }) {
-                    Text("Save")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showCapacityDialog = false }) {
-                    Text("Cancel")
-                }
-            }
-        )
     }
 }
 
@@ -794,13 +1167,13 @@ fun UpcomingDeadlinesPreviewCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Upcoming Deadlines",
+                    text = "Upcoming Academic Responsibilities",
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp,
                     color = TextPrimary
                 )
                 TextButton(onClick = onNavigateToPlanner) {
-                    Text("View All (${events.size})", fontSize = 12.sp)
+                    Text("View Timeline →", fontSize = 12.sp)
                 }
             }
 
@@ -840,12 +1213,168 @@ fun UpcomingDeadlinesPreviewCard(
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    text = "${event.subject} • ${event.eventType} • Due ${event.dueDate}",
+                                    text = "${event.subject} • ${event.eventType} • Due ${event.dueDate} (${if (event.estimatedPrepHours > 0f) "%.1fh prep".format(event.estimatedPrepHours) else "No prep set"})",
                                     fontSize = 11.sp,
                                     color = TextSecondary
                                 )
                             }
                             PriorityBadge(priority = event.priority)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun CollisionDetailCard(
+    conflict: AcademicConflict,
+    onNavigateToRelatedEvent: (AcademicEventEntity) -> Unit
+) {
+    val (badgeBg, badgeText, borderColor) = when (conflict.severity) {
+        ConflictSeverity.HIGH -> Triple(HeatRed.copy(alpha = 0.15f), HeatRed, HeatRed.copy(alpha = 0.4f))
+        ConflictSeverity.MODERATE -> Triple(HeatOrange.copy(alpha = 0.15f), HeatOrange, HeatOrange.copy(alpha = 0.4f))
+        ConflictSeverity.LOW -> Triple(HeatGreen.copy(alpha = 0.15f), HeatGreen, HeatGreen.copy(alpha = 0.4f))
+    }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+        border = androidx.compose.foundation.BorderStroke(1.dp, borderColor),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = conflict.title,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp,
+                    color = TextPrimary,
+                    modifier = Modifier.weight(1f)
+                )
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(badgeBg)
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        text = "${conflict.severity.name} SEVERITY",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = badgeText
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = conflict.explanation,
+                fontSize = 13.sp,
+                color = TextSecondary,
+                lineHeight = 18.sp
+            )
+
+            // Relevant Academic Events Section
+            if (conflict.relevantEvents.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = "Relevant Academic Events:",
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 12.sp,
+                    color = TextPrimary
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(conflict.relevantEvents) { event ->
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(PrimaryBlueLight)
+                                .clickable { onNavigateToRelatedEvent(event) }
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                        ) {
+                            Text(
+                                text = "${event.title} (${event.dueDate})",
+                                fontSize = 11.sp,
+                                color = PrimaryBlueDark,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Related Well-being Factors Section
+            if (conflict.wellBeingFactors.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = "Related Well-being Factors:",
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 12.sp,
+                    color = HeatOrange
+                )
+                conflict.wellBeingFactors.forEach { factor ->
+                    Row(
+                        modifier = Modifier.padding(top = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(imageVector = Icons.Default.Psychology, contentDescription = null, tint = HeatOrange, modifier = Modifier.size(14.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(text = factor, fontSize = 12.sp, color = TextSecondary)
+                    }
+                }
+            }
+
+            // Contributing Factors Section
+            if (conflict.contributingFactors.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = "Contributing Academic Factors:",
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 12.sp,
+                    color = TextPrimary
+                )
+                conflict.contributingFactors.forEach { factor ->
+                    Text("• $factor", fontSize = 12.sp, color = TextSecondary, modifier = Modifier.padding(start = 4.dp, top = 2.dp))
+                }
+            }
+
+            // Practical Recommended Actions Section
+            if (conflict.suggestedActions.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(12.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(PrimaryBlueLight.copy(alpha = 0.5f))
+                        .padding(10.dp)
+                ) {
+                    Column {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(imageVector = Icons.Default.Lightbulb, contentDescription = null, tint = PrimaryBlue, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "Recommended Action Plan",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp,
+                                color = PrimaryBlueDark
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(6.dp))
+                        conflict.suggestedActions.forEach { action ->
+                            Text(
+                                text = "→ $action",
+                                fontSize = 11.sp,
+                                color = TextPrimary,
+                                modifier = Modifier.padding(bottom = 3.dp)
+                            )
                         }
                     }
                 }
@@ -864,9 +1393,9 @@ fun PlannerFilterBar(
     onSortSelected: (String) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        // Category Chips
+        // Category Chips Row
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            val categories = listOf("All", "Assignment", "Examination", "Project", "Presentation", "Other")
+            val categories = listOf("All", "Assignment", "Examination", "Laboratory Submission", "Project", "Presentation", "Other")
             items(categories) { cat ->
                 FilterChip(
                     selected = categoryFilter.equals(cat, ignoreCase = true),
@@ -906,11 +1435,11 @@ fun PlannerFilterBar(
                 }
             }
 
-            // Sort Order Toggle
+            // Sort Order Dropdown Menu
             var showSortMenu by remember { mutableStateOf(false) }
             Box {
                 IconButton(onClick = { showSortMenu = true }) {
-                    Icon(imageVector = Icons.Default.Sort, contentDescription = "Sort", tint = PrimaryBlue)
+                    Icon(imageVector = Icons.Default.Sort, contentDescription = "Sort Options", tint = PrimaryBlue)
                 }
                 DropdownMenu(
                     expanded = showSortMenu,
@@ -923,6 +1452,10 @@ fun PlannerFilterBar(
                     DropdownMenuItem(
                         text = { Text("Sort by Priority") },
                         onClick = { onSortSelected("Priority"); showSortMenu = false }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Sort by Prep Hours") },
+                        onClick = { onSortSelected("Prep Time"); showSortMenu = false }
                     )
                     DropdownMenuItem(
                         text = { Text("Sort by Title") },
@@ -947,6 +1480,13 @@ fun AcademicEventItemCard(
         false
     }
 
+    val categoryIcon = when (event.eventType.lowercase()) {
+        "examination", "exam" -> Icons.Default.School
+        "laboratory submission", "lab" -> Icons.Default.Science
+        "project" -> Icons.Default.Assignment
+        else -> Icons.Default.Event
+    }
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
@@ -964,6 +1504,13 @@ fun AcademicEventItemCard(
                     colors = CheckboxDefaults.colors(checkedColor = PrimaryBlue)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
+                Icon(
+                    imageVector = categoryIcon,
+                    contentDescription = null,
+                    tint = PrimaryBlue,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = event.title,
@@ -980,10 +1527,10 @@ fun AcademicEventItemCard(
                 PriorityBadge(priority = event.priority)
             }
 
-            if (!event.description.isNull_or_blank()) {
+            if (!event.description.isNullOrBlank()) {
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = event.description ?: "",
+                    text = event.description,
                     fontSize = 12.sp,
                     color = TextSecondary,
                     maxLines = 2,
@@ -1010,14 +1557,14 @@ fun AcademicEventItemCard(
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = "Due: ${event.dueDate}${if (!event.dueTime.isNull_or_blank()) " at ${event.dueTime}" else ""}",
+                        text = "Due: ${event.dueDate}${if (!event.dueTime.isNullOrBlank()) " at ${event.dueTime}" else ""}",
                         fontSize = 11.sp,
                         color = if (isOverdue) HeatRed else TextSecondary,
                         fontWeight = if (isOverdue) FontWeight.Bold else FontWeight.Normal
                     )
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
-                        text = "Est: %.1fh".format(event.estimatedPrepHours),
+                        text = if (event.estimatedPrepHours > 0f) "Est: %.1fh".format(event.estimatedPrepHours) else "Prep: Not set",
                         fontSize = 11.sp,
                         color = TextSecondary
                     )
@@ -1025,10 +1572,10 @@ fun AcademicEventItemCard(
 
                 Row {
                     IconButton(onClick = onEdit, modifier = Modifier.size(28.dp)) {
-                        Icon(imageVector = Icons.Default.Edit, contentDescription = "Edit", tint = PrimaryBlue, modifier = Modifier.size(18.dp))
+                        Icon(imageVector = Icons.Default.Edit, contentDescription = "Edit Event", tint = PrimaryBlue, modifier = Modifier.size(18.dp))
                     }
                     IconButton(onClick = onDelete, modifier = Modifier.size(28.dp)) {
-                        Icon(imageVector = Icons.Default.Delete, contentDescription = "Delete", tint = HeatRed, modifier = Modifier.size(18.dp))
+                        Icon(imageVector = Icons.Default.Delete, contentDescription = "Delete Event", tint = HeatRed, modifier = Modifier.size(18.dp))
                     }
                 }
             }
@@ -1036,7 +1583,22 @@ fun AcademicEventItemCard(
     }
 }
 
-private fun String?.isNull_or_blank(): Boolean = this == null || this.trim().isEmpty()
+@Composable
+fun PriorityBadge(priority: String) {
+    val (bg, color) = when (priority.lowercase()) {
+        "high" -> Pair(HeatRed.copy(alpha = 0.15f), HeatRed)
+        "low" -> Pair(HeatGreen.copy(alpha = 0.15f), HeatGreen)
+        else -> Pair(HeatAmber.copy(alpha = 0.2f), HeatOrange)
+    }
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(bg)
+            .padding(horizontal = 6.dp, vertical = 2.dp)
+    ) {
+        Text(text = priority, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = color)
+    }
+}
 
 @Composable
 fun WellbeingTodayCard(
@@ -1063,7 +1625,7 @@ fun WellbeingTodayCard(
                         color = TextPrimary
                     )
                     Text(
-                        text = "Voluntary self-report for workload collision detection",
+                        text = "Voluntary report for sleep, stress & recovery analysis",
                         fontSize = 11.sp,
                         color = TextSecondary
                     )
@@ -1083,7 +1645,7 @@ fun WellbeingTodayCard(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    StatBox("Sleep", "%.1fh".format(todayCheckIn.sleepHours), Icons.Default.NightlightRound, PrimaryBlue, Modifier.weight(1f))
+                    StatBox("Sleep", "%.1fh".format(todayCheckIn.sleepHours), Icons.Default.Bedtime, PrimaryBlue, Modifier.weight(1f))
                     StatBox("Study", "%.1fh".format(todayCheckIn.studyHours), Icons.Default.Schedule, HeatGreen, Modifier.weight(1f))
                     StatBox("Stress", "${todayCheckIn.stressLevel}/10", Icons.Default.Psychology, if (todayCheckIn.stressLevel >= 7) HeatRed else HeatAmber, Modifier.weight(1f))
                     StatBox("Energy", "${todayCheckIn.energyLevel}/10", Icons.Default.Speed, if (todayCheckIn.energyLevel <= 4) HeatOrange else HeatGreen, Modifier.weight(1f))
@@ -1097,13 +1659,89 @@ fun WellbeingTodayCard(
                         .padding(12.dp)
                 ) {
                     Text(
-                        text = "No check-in recorded for today. Submit a voluntary 1-minute check-in to track sleep and stress trends.",
+                        text = "No check-in recorded for today. Submit a 1-minute check-in to track sleep and stress metrics.",
                         fontSize = 12.sp,
                         color = TextSecondary
                     )
                 }
             }
         }
+    }
+}
+
+@Composable
+fun CapacitySettingCard(
+    availableStudyHours: Float?,
+    onUpdateTargetHours: (Float?) -> Unit
+) {
+    var showDialog by remember { mutableStateOf(false) }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Daily Study Capacity Target",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp,
+                    color = TextPrimary
+                )
+                Text(
+                    text = if (availableStudyHours != null) "Current target: %.1f hours/day".format(availableStudyHours) else "No capacity limit set",
+                    fontSize = 12.sp,
+                    color = TextSecondary
+                )
+            }
+            OutlinedButton(onClick = { showDialog = true }) {
+                Text("Adjust Limit")
+            }
+        }
+    }
+
+    if (showDialog) {
+        var capText by remember { mutableStateOf((availableStudyHours ?: 6.0f).toString()) }
+        AlertDialog(
+            onDismissRequest = { showDialog = false },
+            title = { Text("Target Daily Study Capacity") },
+            text = {
+                Column {
+                    Text("Enter maximum prep hours you can dedicate per day:", fontSize = 12.sp)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = capText,
+                        onValueChange = { capText = it },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val floatVal = capText.toFloatOrNull()
+                    if (floatVal != null && floatVal > 0f) {
+                        onUpdateTargetHours(floatVal)
+                    }
+                    showDialog = false
+                }) {
+                    Text("Save")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDialog = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
     }
 }
 
@@ -1154,88 +1792,6 @@ fun WellbeingTrendsCard(recentCheckIns: List<WellbeingEntryEntity>) {
                 }
             }
         }
-    }
-}
-
-@Composable
-fun ConflictDetailCard(conflict: AcademicConflict) {
-    val (badgeBg, badgeText, borderColor) = when (conflict.severity) {
-        ConflictSeverity.HIGH -> Triple(HeatRed.copy(alpha = 0.15f), HeatRed, HeatRed.copy(alpha = 0.4f))
-        ConflictSeverity.MODERATE -> Triple(HeatOrange.copy(alpha = 0.15f), HeatOrange, HeatOrange.copy(alpha = 0.4f))
-        ConflictSeverity.LOW -> Triple(HeatGreen.copy(alpha = 0.15f), HeatGreen, HeatGreen.copy(alpha = 0.4f))
-    }
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
-        border = androidx.compose.foundation.BorderStroke(1.dp, borderColor),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = conflict.title,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp,
-                    color = TextPrimary,
-                    modifier = Modifier.weight(1f)
-                )
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(badgeBg)
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                ) {
-                    Text(
-                        text = conflict.severity.name,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = badgeText
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(text = conflict.explanation, fontSize = 13.sp, color = TextSecondary)
-
-            if (conflict.contributingFactors.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(10.dp))
-                Text("Contributing Factors:", fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = TextPrimary)
-                conflict.contributingFactors.forEach { factor ->
-                    Text("• $factor", fontSize = 12.sp, color = TextSecondary)
-                }
-            }
-
-            if (conflict.suggestedActions.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(10.dp))
-                Text("Suggested Actions:", fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = PrimaryBlue)
-                conflict.suggestedActions.forEach { action ->
-                    Text("→ $action", fontSize = 12.sp, color = TextPrimary)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun PriorityBadge(priority: String) {
-    val (bg, color) = when (priority.lowercase()) {
-        "high" -> Pair(HeatRed.copy(alpha = 0.15f), HeatRed)
-        "low" -> Pair(HeatGreen.copy(alpha = 0.15f), HeatGreen)
-        else -> Pair(HeatAmber.copy(alpha = 0.2f), HeatOrange)
-    }
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(bg)
-            .padding(horizontal = 6.dp, vertical = 2.dp)
-    ) {
-        Text(text = priority, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = color)
     }
 }
 
@@ -1353,7 +1909,7 @@ fun AddEditEventDialog(
                     OutlinedTextField(
                         value = priority,
                         onValueChange = { priority = it },
-                        label = { Text("Priority") },
+                        label = { Text("Priority (Low/Medium/High)") },
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
@@ -1377,7 +1933,7 @@ fun AddEditEventDialog(
                 OutlinedTextField(
                     value = prepHoursText,
                     onValueChange = { prepHoursText = it },
-                    label = { Text("Estimated Prep Hours") },
+                    label = { Text("Estimated Prep Hours (e.g. 4.0)") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
@@ -1394,7 +1950,7 @@ fun AddEditEventDialog(
             Button(
                 onClick = {
                     if (title.isNotBlank() && subject.isNotBlank()) {
-                        val prepVal = prepHoursText.toFloatOrNull() ?: 2.0f
+                        val prepVal = prepHoursText.toFloatOrNull() ?: 0.0f
                         val timestamp = try {
                             LocalDate.parse(dueDate, DateTimeFormatter.ISO_LOCAL_DATE)
                                 .atStartOfDay(ZoneId.systemDefault())
@@ -1444,7 +2000,7 @@ fun DailyCheckInDialog(
         title = { Text("Voluntary Daily Check-In") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Your voluntary responses help detect workload and recovery collisions.", fontSize = 11.sp, color = TextSecondary)
+                Text("Your responses are strictly stored locally to calculate workload and recovery collisions.", fontSize = 11.sp, color = TextSecondary)
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
@@ -1463,7 +2019,7 @@ fun DailyCheckInDialog(
                     )
                 }
 
-                Text("Self-Reported Stress (1 = Very Low, 10 = Extremely High): ${stressLevel.toInt()}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Text("Self-Reported Stress (1 = Very Low, 10 = High): ${stressLevel.toInt()}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 Slider(
                     value = stressLevel,
                     onValueChange = { stressLevel = it },
@@ -1471,7 +2027,7 @@ fun DailyCheckInDialog(
                     steps = 8
                 )
 
-                Text("Self-Reported Energy (1 = Exhausted, 10 = Highly Energetic): ${energyLevel.toInt()}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Text("Self-Reported Energy (1 = Low, 10 = High): ${energyLevel.toInt()}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 Slider(
                     value = energyLevel,
                     onValueChange = { energyLevel = it },

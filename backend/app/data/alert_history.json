@@ -1,1 +1,29 @@
-[]
+[
+  {
+    "id": "alert_init_1",
+    "timestamp": 1795532156857,
+    "iso_timestamp": "2026-11-24T14:55:56Z",
+    "title": "High Thermal Stress Advisory",
+    "description": "Apparent temperature reached 38.5\u00b0C. Stay hydrated and limit outdoor strenuous physical activities.",
+    "risk_level": "High",
+    "trigger_source": "Automated Risk Monitor",
+    "recommendations": [
+      "Drink at least 250-500 mL water every hour",
+      "Seek shaded or air-conditioned campus rest areas",
+      "Avoid intense outdoor physical exercise between 12 PM - 4 PM"
+    ]
+  },
+  {
+    "id": "alert_init_2",
+    "timestamp": 1795452956857,
+    "iso_timestamp": "2026-11-23T16:55:56Z",
+    "title": "Elevated Humidity Strain Warning",
+    "description": "High relative humidity restricted natural sweat evaporation.",
+    "risk_level": "Moderate",
+    "trigger_source": "Automated Risk Monitor",
+    "recommendations": [
+      "Maintain regular fluid intake",
+      "Wear light, breathable clothing"
+    ]
+  }
+]

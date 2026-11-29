@@ -16,6 +16,10 @@ import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.Locale
 
 data class DeviceLocationResult(
@@ -26,6 +30,7 @@ data class DeviceLocationResult(
 
 object LocationHelper {
     private const val TAG = "LocationHelper"
+    private var lastDeliveredLocation: Location? = null
 
     fun hasLocationPermission(context: Context): Boolean {
         val fine = ContextCompat.checkSelfPermission(
@@ -60,10 +65,9 @@ object LocationHelper {
 
             fusedClient.lastLocation.addOnSuccessListener { lastLoc: Location? ->
                 val bestLoc = pickFreshestLocation(lastLoc, systemLocation)
-                if (bestLoc != null) {
+                if (bestLoc != null && shouldDeliverLocation(bestLoc)) {
                     Log.d(TAG, "Using last known location: lat=${bestLoc.latitude}, lng=${bestLoc.longitude}")
-                    val result = buildLocationResult(context, bestLoc.latitude, bestLoc.longitude)
-                    onLocationRetrieved(result)
+                    deliverLocationResult(context, bestLoc, onLocationRetrieved)
                 }
 
                 val cancelSource = CancellationTokenSource()
@@ -72,9 +76,10 @@ object LocationHelper {
                     cancelSource.token
                 ).addOnSuccessListener { freshLoc: Location? ->
                     if (freshLoc != null) {
-                        Log.d(TAG, "Fresh PRIORITY_HIGH_ACCURACY location retrieved: lat=${freshLoc.latitude}, lng=${freshLoc.longitude}")
-                        val result = buildLocationResult(context, freshLoc.latitude, freshLoc.longitude)
-                        onLocationRetrieved(result)
+                        if (shouldDeliverLocation(freshLoc)) {
+                            Log.d(TAG, "Fresh PRIORITY_HIGH_ACCURACY location retrieved: lat=${freshLoc.latitude}, lng=${freshLoc.longitude}")
+                            deliverLocationResult(context, freshLoc, onLocationRetrieved)
+                        }
                     } else if (bestLoc == null) {
                         fetchBalancedOrSystemLocation(context, fusedClient, onLocationRetrieved, onFailed)
                     }
@@ -86,19 +91,39 @@ object LocationHelper {
                 }
             }.addOnFailureListener { e ->
                 Log.w(TAG, "fusedClient.lastLocation failed: ${e.message}")
-                if (systemLocation != null) {
-                    val result = buildLocationResult(context, systemLocation.latitude, systemLocation.longitude)
-                    onLocationRetrieved(result)
+                if (systemLocation != null && shouldDeliverLocation(systemLocation)) {
+                    deliverLocationResult(context, systemLocation, onLocationRetrieved)
                 }
                 fetchBalancedOrSystemLocation(context, fusedClient, onLocationRetrieved, onFailed)
             }
         } catch (e: Throwable) {
             Log.e(TAG, "Error initializing FusedLocationProviderClient: ${e.message}", e)
-            if (systemLocation != null) {
-                val result = buildLocationResult(context, systemLocation.latitude, systemLocation.longitude)
-                onLocationRetrieved(result)
+            if (systemLocation != null && shouldDeliverLocation(systemLocation)) {
+                deliverLocationResult(context, systemLocation, onLocationRetrieved)
             } else {
                 fetchLocationViaSystemManager(context, onLocationRetrieved, onFailed)
+            }
+        }
+    }
+
+    private fun shouldDeliverLocation(newLoc: Location): Boolean {
+        val prev = lastDeliveredLocation ?: return true
+        val distanceMeters = prev.distanceTo(newLoc)
+        val timeDiffMs = newLoc.time - prev.time
+        // Only trigger update if distance > 100m or time difference > 5 minutes
+        return distanceMeters > 100f || timeDiffMs > 300_000L
+    }
+
+    private fun deliverLocationResult(
+        context: Context,
+        location: Location,
+        onLocationRetrieved: (DeviceLocationResult) -> Unit
+    ) {
+        lastDeliveredLocation = location
+        CoroutineScope(Dispatchers.IO).launch {
+            val result = buildLocationResult(context, location.latitude, location.longitude)
+            withContext(Dispatchers.Main) {
+                onLocationRetrieved(result)
             }
         }
     }
@@ -117,8 +142,7 @@ object LocationHelper {
         ).addOnSuccessListener { loc: Location? ->
             if (loc != null) {
                 Log.d(TAG, "PRIORITY_BALANCED_POWER_ACCURACY location: lat=${loc.latitude}, lng=${loc.longitude}")
-                val result = buildLocationResult(context, loc.latitude, loc.longitude)
-                onLocationRetrieved(result)
+                deliverLocationResult(context, loc, onLocationRetrieved)
             } else {
                 fetchLocationViaSystemManager(context, onLocationRetrieved, onFailed)
             }
@@ -164,10 +188,9 @@ object LocationHelper {
         }
 
         val bestLocation = getBestSystemLastKnownLocation(context)
-        if (bestLocation != null) {
+        if (bestLocation != null && shouldDeliverLocation(bestLocation)) {
             Log.d(TAG, "SystemManager last known location: lat=${bestLocation.latitude}, lng=${bestLocation.longitude}")
-            val result = buildLocationResult(context, bestLocation.latitude, bestLocation.longitude)
-            onLocationRetrieved(result)
+            deliverLocationResult(context, bestLocation, onLocationRetrieved)
             return
         }
 
@@ -192,8 +215,7 @@ object LocationHelper {
                             e.printStackTrace()
                         }
                         Log.d(TAG, "LocationListener updated: lat=${location.latitude}, lng=${location.longitude}")
-                        val result = buildLocationResult(context, location.latitude, location.longitude)
-                        onLocationRetrieved(result)
+                        deliverLocationResult(context, location, onLocationRetrieved)
                     }
 
                     @Deprecated("Deprecated in API 29")
@@ -225,7 +247,7 @@ object LocationHelper {
         }
     }
 
-    fun buildLocationResult(context: Context, lat: Double, lng: Double): DeviceLocationResult {
+    suspend fun buildLocationResult(context: Context, lat: Double, lng: Double): DeviceLocationResult = withContext(Dispatchers.IO) {
         var label = "Device Location (${String.format(Locale.US, "%.2f", lat)}, ${String.format(Locale.US, "%.2f", lng)})"
         try {
             val geocoder = Geocoder(context, Locale.getDefault())
@@ -249,6 +271,6 @@ object LocationHelper {
             Log.w(TAG, "Geocoder lookup error for ($lat, $lng): ${e.message}")
         }
         Log.d(TAG, "Built DeviceLocationResult: lat=$lat, lng=$lng, label='$label'")
-        return DeviceLocationResult(lat, lng, label)
+        DeviceLocationResult(lat, lng, label)
     }
 }

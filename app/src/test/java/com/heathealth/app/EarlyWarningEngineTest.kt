@@ -40,7 +40,7 @@ class EarlyWarningEngineTest {
     }
 
     @Test
-    fun testInsufficientHistoricalData_ReturnsInsufficientDataRiskLevel() {
+    fun testNoCheckIns_WithNoEvents_ReturnsInsufficientDataRiskLevel() {
         val (assessment, _) = EarlyWarningEngine.evaluateEarlyWarning(
             events = emptyList(),
             checkIns = emptyList(),
@@ -49,6 +49,31 @@ class EarlyWarningEngineTest {
 
         assertEquals(EarlyWarningRiskLevel.INSUFFICIENT_DATA, assessment.riskLevel)
         assertEquals(0, assessment.riskScore)
+        assertEquals(0, assessment.checkInsCount)
+    }
+
+    @Test
+    fun testInsufficientData_ReturnsInsufficientDataRiskLevel() {
+        // 1 check-in (insufficient data threshold is < 2) and no academic events
+        val checkIns = listOf(
+            WellbeingEntryEntity(
+                date = today.format(dateFormatter),
+                sleepHours = 7.0f,
+                studyHours = 4.0f,
+                stressLevel = 5,
+                energyLevel = 6,
+                breakMinutes = 30
+            )
+        )
+
+        val (assessment, _) = EarlyWarningEngine.evaluateEarlyWarning(
+            events = emptyList(),
+            checkIns = checkIns,
+            today = today
+        )
+
+        assertEquals(EarlyWarningRiskLevel.INSUFFICIENT_DATA, assessment.riskLevel)
+        assertEquals(1, assessment.checkInsCount)
     }
 
     @Test
@@ -85,6 +110,44 @@ class EarlyWarningEngineTest {
 
         assertEquals(EarlyWarningRiskLevel.LOW, assessment.riskLevel)
         assertTrue(assessment.riskScore < 25)
+        assertEquals(5, assessment.factorContributions.size)
+    }
+
+    @Test
+    fun testModerateRisk_ReturnsModerateRiskLevel() {
+        val dateStr = today.plusDays(2).format(dateFormatter)
+        val events = listOf(
+            AcademicEventEntity(
+                id = "1",
+                title = "Midterm Exam",
+                subject = "CS201",
+                eventType = "Examination",
+                dueDate = dateStr,
+                dueTimestamp = 1000L,
+                estimatedPrepHours = 8.0f,
+                priority = "High"
+            )
+        )
+
+        val checkIns = (0..2).map { i ->
+            WellbeingEntryEntity(
+                date = today.minusDays(i.toLong()).format(dateFormatter),
+                sleepHours = 6.0f, // Slightly below target
+                studyHours = 6.0f,
+                stressLevel = 7, // Elevated stress
+                energyLevel = 5,
+                breakMinutes = 20
+            )
+        }
+
+        val (assessment, _) = EarlyWarningEngine.evaluateEarlyWarning(
+            events = events,
+            checkIns = checkIns,
+            today = today
+        )
+
+        assertEquals(EarlyWarningRiskLevel.MODERATE, assessment.riskLevel)
+        assertTrue(assessment.riskScore in 25..49)
     }
 
     @Test
@@ -137,6 +200,53 @@ class EarlyWarningEngineTest {
         assertTrue(assessment.riskScore >= 50)
         assertTrue(assessment.contributingFactors.any { "workload" in it.lowercase() })
         assertTrue(assessment.contributingFactors.any { "sleep" in it.lowercase() })
+    }
+
+    @Test
+    fun testChangingCheckInValues_UpdatesRiskAssessment() {
+        val dateStr = today.plusDays(2).format(dateFormatter)
+        val events = listOf(
+            AcademicEventEntity(
+                id = "1",
+                title = "Lab Exam",
+                subject = "PHYS101",
+                eventType = "Examination",
+                dueDate = dateStr,
+                dueTimestamp = 1000L,
+                estimatedPrepHours = 6.0f
+            )
+        )
+
+        // Good sleep check-ins
+        val goodCheckIns = (0..3).map { i ->
+            WellbeingEntryEntity(
+                date = today.minusDays(i.toLong()).format(dateFormatter),
+                sleepHours = 8.0f,
+                studyHours = 3.0f,
+                stressLevel = 2,
+                energyLevel = 8,
+                breakMinutes = 40
+            )
+        }
+
+        val (goodAssessment, _) = EarlyWarningEngine.evaluateEarlyWarning(events, goodCheckIns, today = today)
+
+        // Poor sleep check-ins
+        val poorCheckIns = (0..3).map { i ->
+            WellbeingEntryEntity(
+                date = today.minusDays(i.toLong()).format(dateFormatter),
+                sleepHours = 4.0f,
+                studyHours = 8.0f,
+                stressLevel = 9,
+                energyLevel = 2,
+                breakMinutes = 10
+            )
+        }
+
+        val (poorAssessment, _) = EarlyWarningEngine.evaluateEarlyWarning(events, poorCheckIns, today = today)
+
+        assertTrue(poorAssessment.riskScore > goodAssessment.riskScore)
+        assertNotEquals(goodAssessment.riskLevel, poorAssessment.riskLevel)
     }
 
     @Test

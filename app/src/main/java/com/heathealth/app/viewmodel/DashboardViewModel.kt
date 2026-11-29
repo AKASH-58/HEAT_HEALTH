@@ -96,11 +96,21 @@ class DashboardViewModel @JvmOverloads constructor(
             PersonalizedGuidanceEngine.generateGuidance(_uiState.value.riskPrediction.level)
         )
 
+    private var loadDataJob: kotlinx.coroutines.Job? = null
+
     init {
         if (autoLoad) {
             viewModelScope.launch {
+                val cachedState = repository.getLatestCachedState()
                 val prefs = userPrefsRepository.userPreferencesFlow.firstOrNull()
-                if (prefs != null && prefs.lastLatitude != 0.0 && prefs.lastLongitude != 0.0 && prefs.lastLocationLabel.isNotEmpty()) {
+
+                if (cachedState != null) {
+                    _uiState.value = cachedState.copy(
+                        latitude = if (prefs != null && prefs.lastLatitude != 0.0) prefs.lastLatitude else _uiState.value.latitude,
+                        longitude = if (prefs != null && prefs.lastLongitude != 0.0) prefs.lastLongitude else _uiState.value.longitude,
+                        locationLabel = if (prefs != null && prefs.lastLocationLabel.isNotEmpty()) prefs.lastLocationLabel else cachedState.locationLabel
+                    )
+                } else if (prefs != null && prefs.lastLatitude != 0.0 && prefs.lastLongitude != 0.0 && prefs.lastLocationLabel.isNotEmpty()) {
                     _uiState.value = _uiState.value.copy(
                         latitude = prefs.lastLatitude,
                         longitude = prefs.lastLongitude,
@@ -120,7 +130,8 @@ class DashboardViewModel @JvmOverloads constructor(
     ) {
         if (!isRefresh && _uiState.value.isLoading && _uiState.value.isRefreshing) return
 
-        viewModelScope.launch {
+        loadDataJob?.cancel()
+        loadDataJob = viewModelScope.launch {
             if (isRefresh) {
                 _uiState.value = _uiState.value.copy(isRefreshing = true, errorMessage = null)
             } else {

@@ -113,6 +113,36 @@ class HeatHealthRepository(
         }
     }
 
+    suspend fun getLatestCachedState(): DashboardUiState? {
+        val latestLog = heatRiskLogDao?.getLatestLog() ?: return null
+        val riskLevel = RiskLevel.fromDisplayName(latestLog.riskLevel)
+        return DashboardUiState(
+            latitude = 0.0,
+            longitude = 0.0,
+            locationLabel = latestLog.locationLabel,
+            weatherData = WeatherData(
+                temperatureCelsius = latestLog.temperatureCelsius,
+                humidityPercent = latestLog.humidityPercent,
+                feelsLikeCelsius = latestLog.feelsLikeCelsius,
+                source = "Local Room DB Cache",
+                isDemoData = false
+            ),
+            riskPrediction = RiskPrediction(
+                level = riskLevel,
+                score = latestLog.riskScore,
+                scoreInterpretation = "${riskLevel.displayName} thermal stress risk recorded",
+                method = "Baseline Rule Engine (Cached)",
+                title = "${riskLevel.displayName} Heat Risk",
+                subtitle = "Cached Observation",
+                description = "${riskLevel.displayName} risk level from local DB cache.",
+                isDemoData = false
+            ),
+            dataSource = DataSource.CACHED,
+            isLoading = false,
+            isRefreshing = false
+        )
+    }
+
     fun getRecentRiskLogs(limit: Int = 5): Flow<List<HeatRiskLogEntity>> {
         return heatRiskLogDao?.getRecentLogs(limit) ?: flowOf(emptyList())
     }

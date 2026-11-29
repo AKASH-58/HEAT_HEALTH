@@ -162,7 +162,8 @@ fun WeatherSummaryCard(
             }
 
             val timestampText = if (lastUpdated.isNotEmpty()) lastUpdated else weatherData.timestamp
-            val statusLabel = if (timestampText.isNotEmpty()) "Weather Observations • Updated $timestampText" else "Weather Observations"
+            val sourceText = if (weatherData.source.isNotEmpty()) " (${weatherData.source})" else ""
+            val statusLabel = if (timestampText.isNotEmpty()) "Weather Observations$sourceText • Updated $timestampText" else "Weather Observations$sourceText"
 
             Spacer(modifier = Modifier.height(12.dp))
             Text(

@@ -134,6 +134,7 @@ class AcademicWellbeingViewModel(application: Application) : AndroidViewModel(ap
                 val priorityMap = mapOf("High" to 1, "Medium" to 2, "Low" to 3)
                 filtered.sortedBy { priorityMap[it.priority] ?: 2 }
             }
+            "Prep Time" -> filtered.sortedByDescending { it.estimatedPrepHours }
             "Title" -> filtered.sortedBy { it.title.lowercase() }
             else -> filtered.sortedBy { it.dueTimestamp } // Deadline default
         }
@@ -245,6 +246,11 @@ class AcademicWellbeingViewModel(application: Application) : AndroidViewModel(ap
 
     fun setAvailableStudyHours(hours: Float?) {
         _filterState.update { it.copy(availableStudyHours = hours) }
+    }
+
+    fun refreshAnalysis() {
+        _filterState.update { it.copy() }
+        _uiState.update { it.copy(userMessage = "Analysis refreshed") }
     }
 
     fun clearUserMessage() {

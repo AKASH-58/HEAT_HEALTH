@@ -1,14 +1,16 @@
 package com.heathealth.app.network
 
 import android.os.Build
+import okhttp3.ConnectionPool
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
 /**
  * Development & Production Network Configuration for HeatHealth Backend Integration.
- * Provides multi-endpoint candidate fallback logic (USB Reverse, Wi-Fi IP, Emulator Loopback, and Cloud Production).
+ * Provides multi-endpoint candidate fallback logic and shared connection pooling.
  */
 object BackendApiConfig {
     const val USB_REVERSE_BASE_URL = "http://127.0.0.1:8000/"
@@ -17,8 +19,7 @@ object BackendApiConfig {
     const val HOTSPOT_BASE_URL = "http://192.168.137.1:8000/"
 
     /**
-     * Render Production Cloud Deployment Base URL (HTTPS).
-     * Set to your active deployed Render URL.
+     * Render Production Cloud Deployment Base URL (HTTPS).ush the le
      */
     const val PRODUCTION_BASE_URL = "https://heat-health.onrender.com/"
 
@@ -28,6 +29,18 @@ object BackendApiConfig {
      * Toggle to force production cloud endpoint over local development candidate fallback.
      */
     var isProductionMode: Boolean = true
+
+    // Singleton shared OkHttpClient to reuse connection pool and threads
+    private val sharedOkHttpClient: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectionPool(ConnectionPool(5, 5, TimeUnit.MINUTES))
+            .connectTimeout(20, TimeUnit.SECONDS)
+            .readTimeout(20, TimeUnit.SECONDS)
+            .writeTimeout(20, TimeUnit.SECONDS)
+            .build()
+    }
+
+    private val serviceCache = ConcurrentHashMap<String, HeatHealthApiService>()
 
     fun isEmulator(): Boolean {
         return try {
@@ -59,16 +72,14 @@ object BackendApiConfig {
         val cloudUrl = PRODUCTION_BASE_URL.trim()
         val isCloudConfigured = cloudUrl.startsWith("https://") && !cloudUrl.contains("your-render-app-name")
 
-        val devUrls = if (isEmulator()) {
+        if (isProductionMode || isCloudConfigured) {
+            return listOf(cloudUrl)
+        }
+
+        return if (isEmulator()) {
             listOf(EMULATOR_BASE_URL, USB_REVERSE_BASE_URL, PHONE_WIFI_BASE_URL, HOTSPOT_BASE_URL)
         } else {
             listOf(USB_REVERSE_BASE_URL, PHONE_WIFI_BASE_URL, HOTSPOT_BASE_URL, EMULATOR_BASE_URL)
-        }
-
-        return if (isProductionMode || isCloudConfigured) {
-            listOf(cloudUrl) + devUrls
-        } else {
-            devUrls
         }
     }
 
@@ -77,17 +88,13 @@ object BackendApiConfig {
     fun createApiService(customBaseUrl: String = baseUrl): HeatHealthApiService {
         val url = if (customBaseUrl.endsWith("/")) customBaseUrl else "$customBaseUrl/"
 
-        val okHttpClient = OkHttpClient.Builder()
-            .connectTimeout(30, TimeUnit.SECONDS)
-            .readTimeout(30, TimeUnit.SECONDS)
-            .writeTimeout(30, TimeUnit.SECONDS)
-            .build()
-
-        return Retrofit.Builder()
-            .baseUrl(url)
-            .client(okHttpClient)
-            .addConverterFactory(GsonConverterFactory.create())
-            .build()
-            .create(HeatHealthApiService::class.java)
+        return serviceCache.getOrPut(url) {
+            Retrofit.Builder()
+                .baseUrl(url)
+                .client(sharedOkHttpClient)
+                .addConverterFactory(GsonConverterFactory.create())
+                .build()
+                .create(HeatHealthApiService::class.java)
+        }
     }
 }

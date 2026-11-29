@@ -28,9 +28,31 @@ object PersonalizedInterventionEngine {
         val next7DaysStr = (0..6).map { today.plusDays(it.toLong()).format(DATE_FORMATTER) }
         val upcomingEvents = pendingEvents.filter { it.dueDate in next7DaysStr }
 
-        // 1. ACADEMIC PLANNING INTERVENTION
+        // 1. ACADEMIC PLANNING & MULTIPLE DEADLINES INTERVENTION
         val heavyPrepEvents = upcomingEvents.filter { it.estimatedPrepHours >= 4.0f || it.priority.equals("High", ignoreCase = true) }
-        if (heavyPrepEvents.isNotEmpty() || (riskAssessment != null && riskAssessment.riskScore >= 25)) {
+        val hasClusteringConflict = conflicts.any { it.category == "Deadline Clustering" || it.category == "Overlapping Deadlines" }
+
+        if (upcomingEvents.size >= 3 || hasClusteringConflict) {
+            val priority = if (heavyPrepEvents.size >= 2 || hasClusteringConflict || (riskAssessment?.riskScore ?: 0) >= 50) InterventionPriority.HIGH else InterventionPriority.MEDIUM
+            val reason = "Concentration of ${upcomingEvents.size} pending deadlines scheduled in the next 7 days."
+            val fp = generateFingerprint("ACADEMIC_PLANNING", priority.name, reason, todayStr)
+
+            interventions.add(
+                PersonalizedIntervention(
+                    id = "int_acad_cluster_${fp.take(8)}",
+                    title = "Priority Matrix for Multiple Deadlines",
+                    description = "Facing multiple approaching deadlines. Focus on nearest high-weight examination and project tasks first.",
+                    category = InterventionCategory.ACADEMIC_PLANNING,
+                    priority = priority,
+                    reason = reason,
+                    recommendedAction = "Create a priority list: dedicate morning hours to your highest-weight exam and chunk remaining tasks into 25-minute milestones.",
+                    estimatedDurationMinutes = 45,
+                    relatedAcademicEventIds = upcomingEvents.map { it.id },
+                    createdAt = System.currentTimeMillis(),
+                    fingerprint = fp
+                )
+            )
+        } else if (heavyPrepEvents.isNotEmpty() || (riskAssessment != null && riskAssessment.riskScore >= 25)) {
             val topEvent = heavyPrepEvents.firstOrNull() ?: upcomingEvents.firstOrNull()
             val priority = if (heavyPrepEvents.size >= 2 || (riskAssessment?.riskScore ?: 0) >= 50) InterventionPriority.HIGH else InterventionPriority.MEDIUM
             val eventTitle = topEvent?.title ?: "Upcoming Deadlines"

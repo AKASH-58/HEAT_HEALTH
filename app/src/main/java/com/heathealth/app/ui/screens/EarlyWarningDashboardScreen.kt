@@ -21,18 +21,23 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.NightlightRound
 import androidx.compose.material.icons.filled.Psychology
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.TrendingDown
 import androidx.compose.material.icons.filled.TrendingFlat
 import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -48,13 +53,16 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -74,11 +82,13 @@ import com.heathealth.app.ui.theme.HeatGreen
 import com.heathealth.app.ui.theme.HeatOrange
 import com.heathealth.app.ui.theme.HeatRed
 import com.heathealth.app.ui.theme.PrimaryBlue
+import com.heathealth.app.ui.theme.PrimaryBlueDark
 import com.heathealth.app.ui.theme.PrimaryBlueLight
 import com.heathealth.app.ui.theme.SurfaceWhite
 import com.heathealth.app.ui.theme.TextPrimary
 import com.heathealth.app.ui.theme.TextSecondary
 import com.heathealth.app.util.EarlyWarningRiskLevel
+import com.heathealth.app.util.FactorContribution
 import com.heathealth.app.util.MetricTrend
 import com.heathealth.app.util.RiskAssessment
 import com.heathealth.app.util.TrendAnalysisResult
@@ -96,6 +106,7 @@ fun EarlyWarningDashboardScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
+    var selectedWarningForDetails by remember { mutableStateOf<EarlyWarning?>(null) }
 
     LaunchedEffect(uiState.userMessage) {
         uiState.userMessage?.let { msg ->
@@ -111,13 +122,13 @@ fun EarlyWarningDashboardScreen(
                 title = {
                     Column {
                         Text(
-                            text = "Explainable Early Warnings",
+                            text = "Early Warning Dashboard",
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp,
                             color = SurfaceWhite
                         )
                         Text(
-                            text = "Pattern Analysis & Risk Predictors",
+                            text = "Workload & Well-being Pattern Support",
                             fontSize = 12.sp,
                             color = SurfaceWhite.copy(alpha = 0.8f)
                         )
@@ -146,17 +157,41 @@ fun EarlyWarningDashboardScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Section A: Overall Risk Summary Card
-            item {
-                RiskSummaryCard(assessment = uiState.riskAssessment)
-            }
-
-            // Non-Clinical Disclaimer Notice
+            // Educational Non-Clinical Disclaimer Card
             item {
                 NonClinicalDisclaimerCard()
             }
 
-            // Section B: Active Warnings Header & Cards
+            // Current Assessment Card
+            item {
+                CurrentAssessmentCard(assessment = uiState.riskAssessment)
+            }
+
+            // Risk Factor Breakdown Section
+            item {
+                RiskFactorBreakdownCard(assessment = uiState.riskAssessment)
+            }
+
+            // Student Trend Section
+            item {
+                Text(
+                    text = "7-Day Pattern & Trend Analysis",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp,
+                    color = TextPrimary
+                )
+            }
+
+            item {
+                StudentTrendOverviewCard(trends = uiState.trendAnalysis)
+            }
+
+            // Recommendations & Guidance Section
+            item {
+                GuidanceCard(recommendations = uiState.riskAssessment?.recommendations ?: emptyList())
+            }
+
+            // Active Warnings Header & Cards
             item {
                 Text(
                     text = "Active Early Warnings (${uiState.activeWarnings.size})",
@@ -180,7 +215,7 @@ fun EarlyWarningDashboardScreen(
                             Icon(imageVector = Icons.Default.CheckCircle, contentDescription = null, tint = HeatGreen)
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "No active early warnings. Workload and recovery are balanced.",
+                                text = "No active warnings. Your schedule and check-in trends are balanced.",
                                 fontSize = 13.sp,
                                 color = TextSecondary
                             )
@@ -191,26 +226,13 @@ fun EarlyWarningDashboardScreen(
                 items(uiState.activeWarnings, key = { it.id }) { warning ->
                     ActiveWarningCard(
                         warning = warning,
-                        onAcknowledge = { viewModel.acknowledgeWarning(warning.id) }
+                        onAcknowledge = { viewModel.acknowledgeWarning(warning.id) },
+                        onViewDetails = { selectedWarningForDetails = warning }
                     )
                 }
             }
 
-            // Section C: Trend Overview
-            item {
-                Text(
-                    text = "7-Day Pattern & Trend Analysis",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp,
-                    color = TextPrimary
-                )
-            }
-
-            item {
-                TrendOverviewGrid(trends = uiState.trendAnalysis)
-            }
-
-            // Section D: Warning History & Filters
+            // Warning History Section
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(
@@ -252,7 +274,7 @@ fun EarlyWarningDashboardScreen(
             if (uiState.filteredWarnings.isEmpty()) {
                 item {
                     Text(
-                        text = "No warnings found matching selected filter.",
+                        text = "No recorded warnings match the selected filter.",
                         fontSize = 12.sp,
                         color = TextSecondary,
                         modifier = Modifier.padding(vertical = 12.dp)
@@ -260,15 +282,54 @@ fun EarlyWarningDashboardScreen(
                 }
             } else {
                 items(uiState.filteredWarnings, key = { it.id }) { warning ->
-                    HistoryWarningCard(warning = warning)
+                    HistoryWarningCard(
+                        warning = warning,
+                        onClick = { selectedWarningForDetails = warning }
+                    )
                 }
             }
+        }
+    }
+
+    // Historical Warning Detail Dialog Modal
+    if (selectedWarningForDetails != null) {
+        WarningDetailDialog(
+            warning = selectedWarningForDetails!!,
+            onDismiss = { selectedWarningForDetails = null },
+            onAcknowledge = {
+                viewModel.acknowledgeWarning(selectedWarningForDetails!!.id)
+                selectedWarningForDetails = null
+            }
+        )
+    }
+}
+
+@Composable
+fun NonClinicalDisclaimerCard() {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(10.dp),
+        colors = CardDefaults.cardColors(containerColor = PrimaryBlueLight),
+        border = androidx.compose.foundation.BorderStroke(1.dp, PrimaryBlue.copy(alpha = 0.25f))
+    ) {
+        Row(
+            modifier = Modifier.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(imageVector = Icons.Default.Info, contentDescription = null, tint = PrimaryBlue, modifier = Modifier.size(22.dp))
+            Spacer(modifier = Modifier.width(10.dp))
+            Text(
+                text = "Educational Prototype Notice: Early warning scores are calculated from your voluntary daily check-ins and academic tasks to support self-reflection. They are NOT medical diagnoses or psychiatric evaluations.",
+                fontSize = 11.sp,
+                color = TextSecondary,
+                lineHeight = 16.sp
+            )
         }
     }
 }
 
 @Composable
-fun RiskSummaryCard(assessment: RiskAssessment?) {
+fun CurrentAssessmentCard(assessment: RiskAssessment?) {
     val riskLevel = assessment?.riskLevel ?: EarlyWarningRiskLevel.INSUFFICIENT_DATA
     val (badgeBg, badgeText, badgeLabel) = when (riskLevel) {
         EarlyWarningRiskLevel.HIGH -> Triple(HeatRed.copy(alpha = 0.15f), HeatRed, "HIGH RISK")
@@ -276,6 +337,8 @@ fun RiskSummaryCard(assessment: RiskAssessment?) {
         EarlyWarningRiskLevel.LOW -> Triple(HeatGreen.copy(alpha = 0.15f), HeatGreen, "LOW RISK")
         EarlyWarningRiskLevel.INSUFFICIENT_DATA -> Triple(BorderLight, TextSecondary, "INSUFFICIENT DATA")
     }
+
+    val assessmentDateStr = SimpleDateFormat("MMM d, yyyy", Locale.getDefault()).format(Date(assessment?.assessmentTimestamp ?: System.currentTimeMillis()))
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -291,13 +354,13 @@ fun RiskSummaryCard(assessment: RiskAssessment?) {
             ) {
                 Column {
                     Text(
-                        text = "Overall Warning Score",
+                        text = "Current Assessment Status",
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp,
                         color = TextPrimary
                     )
                     Text(
-                        text = "Calculated from workload, sleep, stress & energy",
+                        text = "Evaluated on $assessmentDateStr",
                         fontSize = 11.sp,
                         color = TextSecondary
                     )
@@ -321,24 +384,45 @@ fun RiskSummaryCard(assessment: RiskAssessment?) {
 
             if (riskLevel == EarlyWarningRiskLevel.INSUFFICIENT_DATA) {
                 Text(
-                    text = "Not enough information yet to generate a reliable early warning.",
+                    text = "Fewer than 2 voluntary check-ins and no pending academic tasks recorded. Submit regular check-ins to enable early warning tracking.",
                     fontSize = 13.sp,
-                    color = TextSecondary
+                    color = TextSecondary,
+                    lineHeight = 18.sp
                 )
             } else {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = "${assessment?.riskScore ?: 0}",
-                        fontSize = 32.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = badgeText
-                    )
-                    Text(
-                        text = " / 100 pts",
-                        fontSize = 14.sp,
-                        color = TextSecondary,
-                        modifier = Modifier.padding(start = 4.dp)
-                    )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "${assessment?.riskScore ?: 0}",
+                            fontSize = 34.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = badgeText
+                        )
+                        Text(
+                            text = " / 100 pts",
+                            fontSize = 14.sp,
+                            color = TextSecondary,
+                            modifier = Modifier.padding(start = 4.dp)
+                        )
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(BackgroundLight)
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                    ) {
+                        Text(
+                            text = "Check-ins: ${assessment?.checkInsCount ?: 0}/7 days",
+                            fontSize = 11.sp,
+                            color = TextSecondary,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -356,7 +440,8 @@ fun RiskSummaryCard(assessment: RiskAssessment?) {
                 Text(
                     text = assessment?.explanation ?: "",
                     fontSize = 13.sp,
-                    color = TextPrimary
+                    color = TextPrimary,
+                    lineHeight = 18.sp
                 )
             }
         }
@@ -364,112 +449,106 @@ fun RiskSummaryCard(assessment: RiskAssessment?) {
 }
 
 @Composable
-fun NonClinicalDisclaimerCard() {
+fun RiskFactorBreakdownCard(assessment: RiskAssessment?) {
+    val contributions = assessment?.factorContributions ?: emptyList()
+    val factors = assessment?.contributingFactors ?: emptyList()
+
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(8.dp),
-        colors = CardDefaults.cardColors(containerColor = PrimaryBlueLight),
-        border = androidx.compose.foundation.BorderStroke(1.dp, PrimaryBlue.copy(alpha = 0.2f))
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
-        Row(
-            modifier = Modifier.padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(imageVector = Icons.Default.Info, contentDescription = null, tint = PrimaryBlue, modifier = Modifier.size(20.dp))
-            Spacer(modifier = Modifier.width(8.dp))
+        Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = "Educational Prototype Notice: Early warning indicators are prototype evaluation scores based on voluntary check-ins and do NOT constitute clinical medical diagnoses.",
+                text = "Assessment Score Breakdown",
+                fontWeight = FontWeight.Bold,
+                fontSize = 16.sp,
+                color = TextPrimary
+            )
+            Text(
+                text = "Points contributed by each evaluation factor",
                 fontSize = 11.sp,
                 color = TextSecondary
             )
-        }
-    }
-}
 
-@Composable
-fun ActiveWarningCard(
-    warning: EarlyWarning,
-    onAcknowledge: () -> Unit
-) {
-    val (badgeBg, badgeText) = when (warning.riskLevel.uppercase()) {
-        "HIGH" -> Pair(HeatRed.copy(alpha = 0.15f), HeatRed)
-        "MODERATE" -> Pair(HeatOrange.copy(alpha = 0.15f), HeatOrange)
-        else -> Pair(HeatGreen.copy(alpha = 0.15f), HeatGreen)
-    }
+            Spacer(modifier = Modifier.height(12.dp))
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            if (contributions.isEmpty()) {
                 Text(
-                    text = warning.title,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp,
-                    color = TextPrimary,
-                    modifier = Modifier.weight(1f)
+                    text = "No factor breakdown available.",
+                    fontSize = 12.sp,
+                    color = TextSecondary
                 )
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(badgeBg)
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                ) {
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    contributions.forEach { item ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = item.categoryName,
+                                fontSize = 12.sp,
+                                color = TextPrimary,
+                                modifier = Modifier.width(120.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(14.dp)
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(BorderLight)
+                            ) {
+                                val progress = (item.points.toFloat() / item.maxPoints.toFloat()).coerceIn(0f, 1f)
+                                val color = if (item.points >= item.maxPoints * 0.5f) HeatOrange else PrimaryBlue
+                                if (progress > 0f) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth(progress)
+                                            .fillMaxSize()
+                                            .background(color)
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "${item.points}/${item.maxPoints} pts",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = TextSecondary,
+                                modifier = Modifier.width(55.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (factors.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(14.dp))
+                Text(
+                    text = "Specific Contributing Factors:",
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 12.sp,
+                    color = TextPrimary
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                factors.forEach { factor ->
                     Text(
-                        text = "${warning.riskLevel} (${warning.riskScore} pts)",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = badgeText
+                        text = "• $factor",
+                        fontSize = 12.sp,
+                        color = TextSecondary,
+                        modifier = Modifier.padding(start = 4.dp, top = 2.dp)
                     )
                 }
             }
-
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(text = warning.explanation, fontSize = 13.sp, color = TextSecondary)
-
-            if (warning.contributingFactors.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Text("Why this was triggered:", fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = TextPrimary)
-                warning.contributingFactors.forEach { factor ->
-                    Text("• $factor", fontSize = 12.sp, color = TextSecondary)
-                }
-            }
-
-            if (warning.recommendations.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Text("Recommended Actions:", fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = PrimaryBlue)
-                warning.recommendations.forEach { rec ->
-                    Text("→ $rec", fontSize = 12.sp, color = TextPrimary)
-                }
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End
-            ) {
-                Button(
-                    onClick = onAcknowledge,
-                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue)
-                ) {
-                    Icon(imageVector = Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("Acknowledge & Archive", fontSize = 12.sp)
-                }
-            }
         }
     }
 }
 
 @Composable
-fun TrendOverviewGrid(trends: TrendAnalysisResult?) {
+fun StudentTrendOverviewCard(trends: TrendAnalysisResult?) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
@@ -478,27 +557,29 @@ fun TrendOverviewGrid(trends: TrendAnalysisResult?) {
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = "Pattern Summary",
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 13.sp,
-                color = PrimaryBlue
+                text = "7-Day Pattern Overview",
+                fontWeight = FontWeight.Bold,
+                fontSize = 16.sp,
+                color = TextPrimary
             )
+            Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = trends?.overallSummary ?: "Analyzing historical trends...",
-                fontSize = 13.sp,
-                color = TextPrimary
+                fontSize = 12.sp,
+                color = TextSecondary,
+                lineHeight = 16.sp
             )
 
             Spacer(modifier = Modifier.height(14.dp))
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TrendBox("Workload", trends?.workloadTrend, Icons.Default.Schedule, Modifier.weight(1f))
-                    TrendBox("Sleep", trends?.sleepTrend, Icons.Default.NightlightRound, Modifier.weight(1f))
+                    MetricTrendCard("Academic Workload", trends?.workloadTrend, Icons.Default.Schedule, Modifier.weight(1f))
+                    MetricTrendCard("Sleep Duration", trends?.sleepTrend, Icons.Default.Bedtime, Modifier.weight(1f))
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TrendBox("Stress", trends?.stressTrend, Icons.Default.Psychology, Modifier.weight(1f))
-                    TrendBox("Energy", trends?.energyTrend, Icons.Default.Speed, Modifier.weight(1f))
+                    MetricTrendCard("Stress Level", trends?.stressTrend, Icons.Default.Psychology, Modifier.weight(1f))
+                    MetricTrendCard("Energy Level", trends?.energyTrend, Icons.Default.Speed, Modifier.weight(1f))
                 }
             }
         }
@@ -506,7 +587,7 @@ fun TrendOverviewGrid(trends: TrendAnalysisResult?) {
 }
 
 @Composable
-fun TrendBox(
+fun MetricTrendCard(
     title: String,
     trend: MetricTrend?,
     icon: ImageVector,
@@ -536,16 +617,145 @@ fun TrendBox(
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = trend?.direction?.name ?: "NO DATA",
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
                 color = tint
             )
+            if (trend?.interpretation != null) {
+                Text(
+                    text = trend.interpretation,
+                    fontSize = 10.sp,
+                    color = TextSecondary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
 }
 
 @Composable
-fun HistoryWarningCard(warning: EarlyWarning) {
+fun GuidanceCard(recommendations: List<String>) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(imageVector = Icons.Default.Lightbulb, contentDescription = null, tint = PrimaryBlue, modifier = Modifier.size(20.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "Recommended Action Steps",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp,
+                    color = TextPrimary
+                )
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+
+            if (recommendations.isEmpty()) {
+                Text(
+                    text = "Maintain balanced study habits and daily voluntary check-ins.",
+                    fontSize = 12.sp,
+                    color = TextSecondary
+                )
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    recommendations.forEach { rec ->
+                        Text(
+                            text = "→ $rec",
+                            fontSize = 12.sp,
+                            color = TextPrimary,
+                            lineHeight = 16.sp
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ActiveWarningCard(
+    warning: EarlyWarning,
+    onAcknowledge: () -> Unit,
+    onViewDetails: () -> Unit
+) {
+    val (badgeBg, badgeText) = when (warning.riskLevel.uppercase()) {
+        "HIGH" -> Pair(HeatRed.copy(alpha = 0.15f), HeatRed)
+        "MODERATE" -> Pair(HeatOrange.copy(alpha = 0.15f), HeatOrange)
+        else -> Pair(HeatGreen.copy(alpha = 0.15f), HeatGreen)
+    }
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onViewDetails() },
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = warning.title,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp,
+                    color = TextPrimary,
+                    modifier = Modifier.weight(1f)
+                )
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(badgeBg)
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        text = "${warning.riskLevel} (${warning.riskScore} pts)",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = badgeText
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(text = warning.explanation, fontSize = 13.sp, color = TextSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(onClick = onViewDetails) {
+                    Text("View Full Details →", fontSize = 12.sp)
+                }
+
+                Button(
+                    onClick = onAcknowledge,
+                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue)
+                ) {
+                    Icon(imageVector = Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Acknowledge", fontSize = 12.sp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun HistoryWarningCard(
+    warning: EarlyWarning,
+    onClick: () -> Unit
+) {
     val dateStr = try {
         SimpleDateFormat("MMM d, yyyy 'at' HH:mm", Locale.getDefault()).format(Date(warning.createdAt))
     } catch (e: Exception) {
@@ -553,7 +763,9 @@ fun HistoryWarningCard(warning: EarlyWarning) {
     }
 
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() },
         shape = RoundedCornerShape(10.dp),
         colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
         border = androidx.compose.foundation.BorderStroke(1.dp, BorderLight)
@@ -578,4 +790,63 @@ fun HistoryWarningCard(warning: EarlyWarning) {
             Text(text = dateStr, fontSize = 10.sp, color = TextSecondary)
         }
     }
+}
+
+@Composable
+fun WarningDetailDialog(
+    warning: EarlyWarning,
+    onDismiss: () -> Unit,
+    onAcknowledge: () -> Unit
+) {
+    val dateStr = try {
+        SimpleDateFormat("EEEE, MMM d, yyyy 'at' HH:mm", Locale.getDefault()).format(Date(warning.createdAt))
+    } catch (e: Exception) {
+        "Recorded"
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(warning.title) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(text = "Recorded: $dateStr", fontSize = 11.sp, color = TextSecondary)
+                Text(text = warning.explanation, fontSize = 13.sp, color = TextPrimary)
+
+                if (warning.contributingFactors.isNotEmpty()) {
+                    Text(text = "Contributing Factors:", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = TextPrimary)
+                    warning.contributingFactors.forEach { factor ->
+                        Text(text = "• $factor", fontSize = 12.sp, color = TextSecondary)
+                    }
+                }
+
+                if (warning.recommendations.isNotEmpty()) {
+                    Text(text = "Recommended Steps:", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = PrimaryBlue)
+                    warning.recommendations.forEach { rec ->
+                        Text(text = "→ $rec", fontSize = 12.sp, color = TextPrimary)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            if (!warning.acknowledged) {
+                Button(
+                    onClick = onAcknowledge,
+                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue)
+                ) {
+                    Text("Acknowledge & Archive")
+                }
+            } else {
+                TextButton(onClick = onDismiss) {
+                    Text("Close")
+                }
+            }
+        },
+        dismissButton = {
+            if (!warning.acknowledged) {
+                TextButton(onClick = onDismiss) {
+                    Text("Close")
+                }
+            }
+        }
+    )
 }
