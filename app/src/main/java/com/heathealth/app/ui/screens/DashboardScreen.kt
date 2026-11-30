@@ -52,7 +52,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.heathealth.app.R
 import com.heathealth.app.data.model.DataSource
-import com.heathealth.app.ui.components.CampusCoolMapShortcutCard
 import com.heathealth.app.ui.components.CustomMlPredictorCard
 import com.heathealth.app.ui.components.DisclaimerCard
 import com.heathealth.app.ui.components.HeatHealthLogo
@@ -212,11 +211,6 @@ fun DashboardScreen(
                     // Hourly Forecast Card
                     HourlyForecastCard(
                         hourlyForecast = uiState.hourlyForecast
-                    )
-
-                    // Campus Cool Map Shortcut Card
-                    CampusCoolMapShortcutCard(
-                        onClick = onNavigateToCoolMap
                     )
 
                     // Personal Safety Dashboard Card
