@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.heathealth.app.R
 import com.heathealth.app.data.model.DataSource
@@ -66,23 +67,25 @@ fun WeatherSummaryCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(20.dp)
+                .padding(16.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f)) {
+                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                     Text(
                         text = stringResource(R.string.weather_summary),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
-                        color = TextPrimary
+                        color = TextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         if (onMyLocationClick != null) {
                             Icon(
@@ -100,6 +103,8 @@ fun WeatherSummaryCard(
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.Medium,
                                 color = TextSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                                 modifier = if (onMyLocationClick != null) Modifier.clickable { onMyLocationClick() } else Modifier
                             )
                         }
@@ -124,19 +129,20 @@ fun WeatherSummaryCard(
                         text = stringResource(R.string.live_data),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = DarkTeal
+                        color = DarkTeal,
+                        maxLines = 1
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(18.dp))
                     .background(LightMint)
-                    .padding(vertical = 14.dp, horizontal = 10.dp),
+                    .padding(vertical = 12.dp, horizontal = 6.dp),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 WeatherMetricItem(
@@ -176,11 +182,13 @@ fun WeatherSummaryCard(
             val sourceText = if (weatherData.source.isNotEmpty()) " (${weatherData.source})" else ""
             val statusLabel = if (timestampText.isNotEmpty()) "Weather Observations$sourceText • Updated $timestampText" else "Weather Observations$sourceText"
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(10.dp))
             Text(
                 text = statusLabel,
                 style = MaterialTheme.typography.labelSmall,
-                color = TextSecondary
+                color = TextSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
@@ -200,7 +208,7 @@ private fun WeatherMetricItem(
     ) {
         Box(
             modifier = Modifier
-                .size(36.dp)
+                .size(32.dp)
                 .clip(CircleShape)
                 .background(iconColor.copy(alpha = 0.12f)),
             contentAlignment = Alignment.Center
@@ -209,20 +217,24 @@ private fun WeatherMetricItem(
                 imageVector = icon,
                 contentDescription = label,
                 tint = iconColor,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(18.dp)
             )
         }
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(4.dp))
         Text(
             text = value,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
-            color = TextPrimary
+            color = TextPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            color = TextSecondary
+            color = TextSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }

@@ -19,9 +19,11 @@ object BackendApiConfig {
     const val HOTSPOT_BASE_URL = "http://192.168.137.1:8000/"
 
     /**
-     * Render Production Cloud Deployment Base URL (HTTPS).ush the le
+     * Render Production Cloud Deployment Base URL (HTTPS).
      */
     const val PRODUCTION_BASE_URL = "https://heat-health.onrender.com/"
+
+    const val OPEN_METEO_BASE_URL = "https://api.open-meteo.com/"
 
     const val HEALTH_ENDPOINT = "health"
 
@@ -34,13 +36,22 @@ object BackendApiConfig {
     private val sharedOkHttpClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
             .connectionPool(ConnectionPool(5, 5, TimeUnit.MINUTES))
-            .connectTimeout(20, TimeUnit.SECONDS)
-            .readTimeout(20, TimeUnit.SECONDS)
-            .writeTimeout(20, TimeUnit.SECONDS)
+            .connectTimeout(45, TimeUnit.SECONDS)
+            .readTimeout(45, TimeUnit.SECONDS)
+            .writeTimeout(45, TimeUnit.SECONDS)
             .build()
     }
 
     private val serviceCache = ConcurrentHashMap<String, HeatHealthApiService>()
+
+    private val openMeteoService: OpenMeteoApiService by lazy {
+        Retrofit.Builder()
+            .baseUrl(OPEN_METEO_BASE_URL)
+            .client(sharedOkHttpClient)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+            .create(OpenMeteoApiService::class.java)
+    }
 
     fun isEmulator(): Boolean {
         return try {
@@ -96,5 +107,9 @@ object BackendApiConfig {
                 .build()
                 .create(HeatHealthApiService::class.java)
         }
+    }
+
+    fun createOpenMeteoApiService(): OpenMeteoApiService {
+        return openMeteoService
     }
 }

@@ -18,11 +18,13 @@ import com.heathealth.app.network.HeatHealthApiService
 import com.heathealth.app.network.dto.HeatRiskResponseDto
 import com.heathealth.app.network.dto.PredictRequestDto
 import com.heathealth.app.network.dto.PredictResponseDto
+import com.heathealth.app.util.BaselineHeatRiskEngine
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flowOf
 import retrofit2.HttpException
 import java.io.IOException
+import java.util.Locale
 import kotlin.math.roundToInt
 
 class HeatHealthRepository(
@@ -35,7 +37,7 @@ class HeatHealthRepository(
     suspend fun fetchHeatRiskData(
         latitude: Double,
         longitude: Double,
-        label: String? = "New Delhi, India"
+        label: String? = null
     ): Result<DashboardUiState> {
         try {
             val dto = apiService.getHeatRisk(latitude, longitude, label)
@@ -46,37 +48,157 @@ class HeatHealthRepository(
             val code = e.code()
             if (code == 400 || code == 422) {
                 return Result.failure(IllegalArgumentException("Invalid input coordinates (Latitude -90..90, Longitude -180..180). HTTP $code", e))
-            } else {
-                return Result.failure(IOException("Server error ($code): ${e.message()}", e))
             }
+            // Fallback to direct Open-Meteo if HTTP error
+            val directResult = fetchDirectOpenMeteoHeatRiskData(latitude, longitude, label)
+            if (directResult.isSuccess) return directResult
+            return Result.failure(IOException("Server error ($code): ${e.message()}", e))
         } catch (e: JsonSyntaxException) {
+            val directResult = fetchDirectOpenMeteoHeatRiskData(latitude, longitude, label)
+            if (directResult.isSuccess) return directResult
             return Result.failure(IllegalArgumentException("Received malformed JSON data from server.", e))
         } catch (e: JsonParseException) {
+            val directResult = fetchDirectOpenMeteoHeatRiskData(latitude, longitude, label)
+            if (directResult.isSuccess) return directResult
             return Result.failure(IllegalArgumentException("Received malformed JSON payload structure from server.", e))
         } catch (initialErr: Exception) {
-            if (!enableCandidateFailover) {
-                val details = initialErr.localizedMessage ?: "Unable to connect to backend server"
-                return Result.failure(IOException("Unable to connect to FastAPI backend. ($details)", initialErr))
-            }
-
-            // Fallback across candidate base URLs for network connection issues
-            var lastException: Exception = initialErr
-            for (candidateUrl in BackendApiConfig.getCandidateBaseUrls()) {
-                try {
-                    val service = BackendApiConfig.createApiService(candidateUrl)
-                    val dto = service.getHeatRisk(latitude, longitude, label)
-                    BackendApiConfig.baseUrl = candidateUrl
-                    this.apiService = service
-                    val state = mapDtoToUiState(dto, latitude, longitude, label)
-                    persistRiskLog(dto, label)
-                    return Result.success(state)
-                } catch (e: Exception) {
-                    lastException = e
+            if (enableCandidateFailover) {
+                // Try candidate URLs for FastAPI backend
+                for (candidateUrl in BackendApiConfig.getCandidateBaseUrls()) {
+                    try {
+                        val service = BackendApiConfig.createApiService(candidateUrl)
+                        val dto = service.getHeatRisk(latitude, longitude, label)
+                        BackendApiConfig.baseUrl = candidateUrl
+                        this.apiService = service
+                        val state = mapDtoToUiState(dto, latitude, longitude, label)
+                        persistRiskLog(dto, label)
+                        return Result.success(state)
+                    } catch (e: Exception) {
+                        // ignore and try next candidate
+                    }
                 }
             }
 
-            val details = lastException.localizedMessage ?: "Unable to connect to backend server"
-            return Result.failure(IOException("Unable to connect to FastAPI backend at ${BackendApiConfig.baseUrl}. Ensure FastAPI is running on host 0.0.0.0:8000. ($details)", lastException))
+            // High-Availability Fallback: Fetch directly from Open-Meteo API on device
+            val directResult = fetchDirectOpenMeteoHeatRiskData(latitude, longitude, label)
+            if (directResult.isSuccess) {
+                return directResult
+            }
+
+            val details = initialErr.localizedMessage ?: "Unable to connect to backend server"
+            return Result.failure(IOException("Unable to connect to backend or Open-Meteo API. ($details)", initialErr))
+        }
+    }
+
+    private suspend fun fetchDirectOpenMeteoHeatRiskData(
+        latitude: Double,
+        longitude: Double,
+        label: String?
+    ): Result<DashboardUiState> {
+        return try {
+            val openMeteoService = BackendApiConfig.createOpenMeteoApiService()
+            val forecastRes = openMeteoService.getForecast(latitude, longitude)
+
+            val current = forecastRes.current
+                ?: return Result.failure(IOException("Open-Meteo current weather data unavailable"))
+
+            val tempC = current.temperature2m ?: 25.0
+            val humPercent = current.relativeHumidity2m ?: 50.0
+            val apparentTempC = current.apparentTemperature ?: tempC
+            val windSpeedKmh = current.windSpeed10m ?: 10.0
+
+            val evalResult = BaselineHeatRiskEngine.evaluateRisk(
+                temperatureC = tempC,
+                humidityPercent = humPercent,
+                windSpeedKmh = windSpeedKmh,
+                apparentTemperatureC = apparentTempC
+            )
+
+            val nowIso = java.time.Instant.now().toString()
+
+            val weatherData = WeatherData(
+                temperatureCelsius = tempC.roundToInt(),
+                humidityPercent = humPercent.roundToInt(),
+                feelsLikeCelsius = apparentTempC.roundToInt(),
+                windSpeedKmh = windSpeedKmh.roundToInt(),
+                timestamp = nowIso.take(16).replace("T", " "),
+                source = "Open-Meteo Direct API",
+                isDemoData = false
+            )
+
+            val hourlyList = mutableListOf<HourlyForecast>()
+            val hourly = forecastRes.hourly
+            if (hourly != null && hourly.time.isNotEmpty()) {
+                val count = minOf(24, hourly.time.size)
+                for (i in 0 until count) {
+                    val timeStr = hourly.time[i].takeLast(5)
+                    val hTemp = hourly.temperature2m.getOrNull(i) ?: tempC
+                    val hHum = hourly.relativeHumidity2m.getOrNull(i) ?: humPercent
+                    val hApparent = hourly.apparentTemperature.getOrNull(i) ?: hTemp
+                    val hWind = hourly.windSpeed10m.getOrNull(i) ?: windSpeedKmh
+
+                    val hEval = BaselineHeatRiskEngine.evaluateRisk(hTemp, hHum, hWind, hApparent)
+
+                    hourlyList.add(
+                        HourlyForecast(
+                            time = timeStr,
+                            temperatureCelsius = hTemp.roundToInt(),
+                            humidityPercent = hHum.roundToInt(),
+                            feelsLikeCelsius = hApparent.roundToInt(),
+                            windSpeedKmh = hWind.roundToInt(),
+                            riskLevel = hEval.riskPrediction.level,
+                            heatIndexScore = hEval.riskPrediction.score
+                        )
+                    )
+                }
+            }
+
+            val resolvedLabel = if (!label.isNullOrBlank() && !label.contains("New Delhi") && !label.contains("0.0")) {
+                label
+            } else {
+                "Device Location (${String.format(Locale.US, "%.2f", latitude)}, ${String.format(Locale.US, "%.2f", longitude)})"
+            }
+
+            val uiState = DashboardUiState(
+                weatherData = weatherData,
+                hourlyForecast = hourlyList,
+                riskPrediction = evalResult.riskPrediction,
+                factors = evalResult.factors,
+                recommendations = evalResult.recommendations,
+                disclaimer = "Prototype Notice: Environmental heat risk assessment is calculated via NOAA/NWS Heat Index Engine. It is not a medical diagnosis.",
+                isLoading = false,
+                isRefreshing = false,
+                errorMessage = null,
+                locationLabel = resolvedLabel,
+                latitude = latitude,
+                longitude = longitude,
+                lastUpdated = nowIso.take(16).replace("T", " "),
+                dataSource = DataSource.LIVE
+            )
+
+            // Persist to Room DB
+            heatRiskLogDao?.let { dao ->
+                try {
+                    val nowMs = System.currentTimeMillis()
+                    val log = HeatRiskLogEntity(
+                        timestamp = nowMs,
+                        isoTimestamp = nowIso,
+                        riskLevel = evalResult.riskPrediction.level.displayName,
+                        riskScore = evalResult.riskPrediction.score,
+                        temperatureCelsius = tempC.roundToInt(),
+                        humidityPercent = humPercent.roundToInt(),
+                        feelsLikeCelsius = apparentTempC.roundToInt(),
+                        locationLabel = resolvedLabel
+                    )
+                    dao.insertLog(log)
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                }
+            }
+
+            Result.success(uiState)
+        } catch (e: Exception) {
+            Result.failure(IOException("Failed to fetch live weather from Open-Meteo: ${e.localizedMessage}", e))
         }
     }
 
@@ -87,7 +209,6 @@ class HeatHealthRepository(
                 val targetLabel = label ?: dto.location.locationLabel ?: "Current Location"
                 val latest = dao.getLatestLog()
 
-                // Skip duplicate insert if identical location & risk level within 60 seconds
                 if (latest != null &&
                     latest.locationLabel.equals(targetLabel, ignoreCase = true) &&
                     latest.riskLevel.equals(dto.risk.level, ignoreCase = true) &&
@@ -203,28 +324,40 @@ class HeatHealthRepository(
         } catch (e: JsonParseException) {
             return Result.failure(IllegalArgumentException("Received invalid prediction response structure.", e))
         } catch (initialErr: Exception) {
-            if (!enableCandidateFailover) {
-                val details = initialErr.localizedMessage ?: "ML model inference error"
-                return Result.failure(IOException("Failed custom ML prediction: $details", initialErr))
-            }
-
-            var lastException: Exception = initialErr
-            val candidates = listOf(BackendApiConfig.baseUrl) + BackendApiConfig.getCandidateBaseUrls()
-
-            for (candidateUrl in candidates.distinct()) {
-                try {
-                    val service = BackendApiConfig.createApiService(candidateUrl)
-                    val res = service.predictHeatRisk(req)
-                    BackendApiConfig.baseUrl = candidateUrl
-                    this.apiService = service
-                    return Result.success(res)
-                } catch (e: Exception) {
-                    lastException = e
+            if (enableCandidateFailover) {
+                val candidates = listOf(BackendApiConfig.baseUrl) + BackendApiConfig.getCandidateBaseUrls()
+                for (candidateUrl in candidates.distinct()) {
+                    try {
+                        val service = BackendApiConfig.createApiService(candidateUrl)
+                        val res = service.predictHeatRisk(req)
+                        BackendApiConfig.baseUrl = candidateUrl
+                        this.apiService = service
+                        return Result.success(res)
+                    } catch (e: Exception) {
+                        // ignore
+                    }
                 }
             }
 
-            val details = lastException.localizedMessage ?: "ML model inference error"
-            return Result.failure(IOException("Failed custom ML prediction: $details", lastException))
+            // Client-side direct evaluation fallback
+            val eval = BaselineHeatRiskEngine.evaluateRisk(temperature, humidity, windSpeed)
+            val res = PredictResponseDto(
+                riskLevel = eval.riskPrediction.level.displayName,
+                riskScore = eval.riskPrediction.score,
+                predictionMessage = eval.riskPrediction.scoreInterpretation,
+                factors = eval.factors,
+                safetyRecommendations = eval.recommendations.map {
+                    com.heathealth.app.network.dto.RecommendationDto(
+                        id = it.id,
+                        title = it.title,
+                        description = it.description,
+                        category = it.category
+                    )
+                },
+                modelVersion = "1.0.0-nws-rule-engine",
+                isDemoModel = false
+            )
+            return Result.success(res)
         }
     }
 
@@ -375,7 +508,6 @@ class HeatHealthRepository(
                 )
             }
 
-            // Sync into Room DB if available
             alertLogDao?.let { dao ->
                 entities.forEach { entity ->
                     try {
@@ -388,7 +520,6 @@ class HeatHealthRepository(
 
             return Result.success(entities)
         } catch (initialErr: Exception) {
-            // Fall back across candidate base URLs
             if (enableCandidateFailover) {
                 for (candidateUrl in BackendApiConfig.getCandidateBaseUrls()) {
                     try {
@@ -413,7 +544,6 @@ class HeatHealthRepository(
                 }
             }
 
-            // Fallback to local Room DB if network fails
             return try {
                 val localAlerts: List<AlertLogEntity> = alertLogDao?.getRecentAlerts(limit)?.firstOrNull() ?: emptyList()
                 Result.success(localAlerts)
@@ -442,10 +572,8 @@ class HeatHealthRepository(
             triggerSource = triggerSource
         )
 
-        // Save locally first
         alertLogDao?.insertAlert(entity)
 
-        // Sync with backend API asynchronously
         try {
             val req = com.heathealth.app.network.dto.CreateAlertRequestDto(
                 title = title,

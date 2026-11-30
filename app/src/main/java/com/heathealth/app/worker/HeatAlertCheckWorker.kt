@@ -43,8 +43,12 @@ class HeatAlertCheckWorker(
         val prefsRepository = UserPreferencesRepository(context)
         val userPrefs = prefsRepository.userPreferencesFlow.first()
 
+        val targetLat = if (userPrefs.lastLatitude != 0.0) userPrefs.lastLatitude else 28.6139
+        val targetLng = if (userPrefs.lastLongitude != 0.0) userPrefs.lastLongitude else 77.2090
+        val targetLabel = if (userPrefs.lastLocationLabel.isNotBlank()) userPrefs.lastLocationLabel else "Current Location"
+
         val repository = HeatHealthRepository()
-        val result = repository.fetchHeatRiskData(28.6139, 77.2090, "New Delhi, India")
+        val result = repository.fetchHeatRiskData(targetLat, targetLng, targetLabel)
 
         result.onSuccess { uiState ->
             val currentRisk = uiState.riskPrediction.level
