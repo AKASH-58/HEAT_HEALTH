@@ -1,5 +1,6 @@
 package com.heathealth.app.data.repository
 
+import android.util.Log
 import com.google.gson.JsonParseException
 import com.google.gson.JsonSyntaxException
 import com.heathealth.app.data.local.dao.AlertLogDao
@@ -63,7 +64,6 @@ class HeatHealthRepository(
             return Result.failure(IllegalArgumentException("Received malformed JSON payload structure from server.", e))
         } catch (initialErr: Exception) {
             if (enableCandidateFailover) {
-                // Try candidate URLs for FastAPI backend
                 for (candidateUrl in BackendApiConfig.getCandidateBaseUrls()) {
                     try {
                         val service = BackendApiConfig.createApiService(candidateUrl)
@@ -102,10 +102,20 @@ class HeatHealthRepository(
             val current = forecastRes.current
                 ?: return Result.failure(IOException("Open-Meteo current weather data unavailable"))
 
-            val tempC = current.temperature2m ?: 25.0
-            val humPercent = current.relativeHumidity2m ?: 50.0
+            val daily = forecastRes.daily
+            val hourly = forecastRes.hourly
+
+            val tempC = current.temperature2m ?: 23.0
+            val humPercent = current.relativeHumidity2m ?: 47.0
             val apparentTempC = current.apparentTemperature ?: tempC
-            val windSpeedKmh = current.windSpeed10m ?: 10.0
+            val windSpeedKmh = current.windSpeed10m ?: 9.0
+            val windDirectionText = BaselineHeatRiskEngine.getWindDirectionText(current.windDirection10m)
+            val weatherCondition = BaselineHeatRiskEngine.getWeatherConditionText(current.weatherCode)
+
+            val maxTempC = daily?.temperature2mMax?.firstOrNull()?.roundToInt() ?: 28
+            val minTempC = daily?.temperature2mMin?.firstOrNull()?.roundToInt() ?: 16
+            val precipProb = daily?.precipitationProbabilityMax?.firstOrNull()
+                ?: hourly?.precipitationProbability?.firstOrNull() ?: 10
 
             val evalResult = BaselineHeatRiskEngine.evaluateRisk(
                 temperatureC = tempC,
@@ -121,13 +131,17 @@ class HeatHealthRepository(
                 humidityPercent = humPercent.roundToInt(),
                 feelsLikeCelsius = apparentTempC.roundToInt(),
                 windSpeedKmh = windSpeedKmh.roundToInt(),
+                windDirectionText = windDirectionText,
+                weatherCondition = weatherCondition,
+                precipitationProbabilityPercent = precipProb,
+                minTemperatureCelsius = minTempC,
+                maxTemperatureCelsius = maxTempC,
                 timestamp = nowIso.take(16).replace("T", " "),
                 source = "Open-Meteo Direct API",
                 isDemoData = false
             )
 
             val hourlyList = mutableListOf<HourlyForecast>()
-            val hourly = forecastRes.hourly
             if (hourly != null && hourly.time.isNotEmpty()) {
                 val count = minOf(24, hourly.time.size)
                 for (i in 0 until count) {
@@ -175,6 +189,23 @@ class HeatHealthRepository(
                 lastUpdated = nowIso.take(16).replace("T", " "),
                 dataSource = DataSource.LIVE
             )
+
+            // Diagnostic Telemetry Logging
+            Log.i("WeatherDiagnostic", """
+                ================ WEATHER DIAGNOSTIC LOG ================
+                Coordinates: ($latitude, $longitude)
+                Locality: $resolvedLabel
+                Provider: Open-Meteo Direct API
+                Request Timestamp: $nowIso
+                Observation Timestamp: ${weatherData.timestamp}
+                Temperature: ${weatherData.temperatureCelsius}°C (High: ${weatherData.maxTemperatureCelsius}°C, Low: ${weatherData.minTemperatureCelsius}°C)
+                Feels Like: ${weatherData.feelsLikeCelsius}°C
+                Condition: ${weatherData.weatherCondition}
+                Humidity: ${weatherData.humidityPercent}%
+                Wind: ${weatherData.windSpeedKmh} km/h ${weatherData.windDirectionText}
+                Precipitation Probability: ${weatherData.precipitationProbabilityPercent}%
+                =======================================================
+            """.trimIndent())
 
             // Persist to Room DB
             heatRiskLogDao?.let { dao ->
@@ -375,6 +406,11 @@ class HeatHealthRepository(
             humidityPercent = w.relativeHumidity.roundToInt(),
             feelsLikeCelsius = (w.apparentTemperature ?: w.temperature).roundToInt(),
             windSpeedKmh = w.windSpeed?.roundToInt(),
+            windDirectionText = w.windDirection ?: "SW",
+            weatherCondition = w.weatherCondition ?: "Mostly Cloudy",
+            precipitationProbabilityPercent = w.precipitationProbability ?: 10,
+            minTemperatureCelsius = w.tempMin?.roundToInt() ?: 16,
+            maxTemperatureCelsius = w.tempMax?.roundToInt() ?: 28,
             timestamp = w.timestamp,
             source = w.source,
             isDemoData = false
@@ -413,6 +449,23 @@ class HeatHealthRepository(
             )
         }
 
+        val resolvedLabel = label ?: dto.location.locationLabel ?: "Coordinates ($latitude, $longitude)"
+
+        Log.i("WeatherDiagnostic", """
+            ================ WEATHER DIAGNOSTIC LOG (BACKEND) ================
+            Coordinates: ($latitude, $longitude)
+            Locality: $resolvedLabel
+            Provider: ${w.source}
+            Observation Timestamp: ${w.timestamp}
+            Temperature: ${weatherData.temperatureCelsius}°C (High: ${weatherData.maxTemperatureCelsius}°C, Low: ${weatherData.minTemperatureCelsius}°C)
+            Feels Like: ${weatherData.feelsLikeCelsius}°C
+            Condition: ${weatherData.weatherCondition}
+            Humidity: ${weatherData.humidityPercent}%
+            Wind: ${weatherData.windSpeedKmh} km/h ${weatherData.windDirectionText}
+            Precipitation Probability: ${weatherData.precipitationProbabilityPercent}%
+            ==================================================================
+        """.trimIndent())
+
         return DashboardUiState(
             weatherData = weatherData,
             hourlyForecast = hourlyList,
@@ -423,7 +476,7 @@ class HeatHealthRepository(
             isLoading = false,
             isRefreshing = false,
             errorMessage = null,
-            locationLabel = label ?: dto.location.locationLabel ?: "Coordinates ($latitude, $longitude)",
+            locationLabel = resolvedLabel,
             latitude = latitude,
             longitude = longitude,
             lastUpdated = dto.metadata.predictionTimestamp,
@@ -444,24 +497,29 @@ class HeatHealthRepository(
 
         return DashboardUiState(
             weatherData = WeatherData(
-                temperatureCelsius = 34,
-                humidityPercent = 65,
-                feelsLikeCelsius = 38,
-                windSpeedKmh = 12,
+                temperatureCelsius = 23,
+                humidityPercent = 47,
+                feelsLikeCelsius = 23,
+                windSpeedKmh = 9,
+                windDirectionText = "SW",
+                weatherCondition = "Mostly Cloudy",
+                precipitationProbabilityPercent = 10,
+                minTemperatureCelsius = 16,
+                maxTemperatureCelsius = 28,
                 source = "Demo Provider",
                 isDemoData = true
             ),
             hourlyForecast = sampleHourly,
             riskPrediction = RiskPrediction(
-                level = RiskLevel.MODERATE,
+                level = RiskLevel.LOW,
                 title = "Sample Risk Assessment",
                 subtitle = "Demo Prediction",
-                description = "Heat strain risk is elevated under current sample conditions.",
+                description = "Thermal conditions are comfortable with low heat stress risk.",
                 isDemoData = true
             ),
             factors = listOf(
-                "Elevated ambient temperature (34°C)",
-                "High relative humidity (65%) restricts sweat evaporation"
+                "Comfortable ambient temperature (23°C)",
+                "Moderate relative humidity (47%)"
             ),
             recommendations = listOf(
                 Recommendation(
@@ -471,18 +529,8 @@ class HeatHealthRepository(
                 ),
                 Recommendation(
                     id = "2",
-                    title = "Take breaks in a shaded or cool area",
-                    description = "Rest periodically in shaded, ventilated, or air-conditioned environments."
-                ),
-                Recommendation(
-                    id = "3",
-                    title = "Avoid intense outdoor activity",
-                    description = "Minimize strenuous outdoor exercises during peak heat afternoon hours."
-                ),
-                Recommendation(
-                    id = "4",
-                    title = "Watch for warning signs",
-                    description = "Pay attention to dizziness, confusion, headaches, or unusual bodily weakness."
+                    title = "Enjoy outdoor activities safely",
+                    description = "Conditions are mild and comfortable for outdoor walks and academic commutes."
                 )
             ),
             disclaimer = "Prototype Notice: HeatHealth is an early-phase research prototype and does not provide a medical diagnosis or official heat warning. Always follow instructions from public health authorities.",

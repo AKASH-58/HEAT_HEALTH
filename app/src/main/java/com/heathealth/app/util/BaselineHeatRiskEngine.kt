@@ -170,16 +170,29 @@ object BaselineHeatRiskEngine {
         )
     }
 
+    fun getWindDirectionText(degrees: Double?): String {
+        if (degrees == null) return ""
+        val directions = arrayOf("N", "NE", "E", "SE", "S", "SW", "W", "NW")
+        val index = (((degrees % 360) + 22.5) / 45.0).toInt() % 8
+        return directions[index]
+    }
+
     fun getWeatherConditionText(weatherCode: Int?): String {
-        if (weatherCode == null) return "Clear"
+        if (weatherCode == null) return "Clear Sky"
         return when (weatherCode) {
             0 -> "Clear Sky"
-            1, 2, 3 -> "Partly Cloudy"
+            1 -> "Mainly Clear"
+            2 -> "Partly Cloudy"
+            3 -> "Mostly Cloudy"
             45, 48 -> "Foggy"
             51, 53, 55 -> "Light Drizzle"
+            56, 57 -> "Freezing Drizzle"
             61, 63, 65 -> "Rainy"
-            71, 73, 75 -> "Snowy"
+            66, 67 -> "Freezing Rain"
+            71, 73, 75 -> "Snowfall"
+            77 -> "Snow Grains"
             80, 81, 82 -> "Rain Showers"
+            85, 86 -> "Snow Showers"
             95, 96, 99 -> "Thunderstorm"
             else -> "Partly Sunny"
         }

@@ -183,6 +183,7 @@ fun DashboardScreen(
                         locationLabel = uiState.locationLabel,
                         dataSource = uiState.dataSource,
                         lastUpdated = uiState.lastUpdated,
+                        onRefreshClick = { viewModel.refreshData() },
                         onMyLocationClick = {
                             if (LocationHelper.hasLocationPermission(context)) {
                                 fetchAndApplyDeviceLocation()

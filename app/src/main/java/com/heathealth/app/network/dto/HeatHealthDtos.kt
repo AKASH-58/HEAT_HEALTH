@@ -13,6 +13,11 @@ data class WeatherDto(
     @SerializedName("relative_humidity") val relativeHumidity: Double,
     @SerializedName("wind_speed") val windSpeed: Double? = null,
     @SerializedName("apparent_temperature") val apparentTemperature: Double? = null,
+    @SerializedName("wind_direction") val windDirection: String? = null,
+    @SerializedName("weather_condition") val weatherCondition: String? = null,
+    @SerializedName("precipitation_probability") val precipitationProbability: Int? = null,
+    @SerializedName("temp_min") val tempMin: Double? = null,
+    @SerializedName("temp_max") val tempMax: Double? = null,
     @SerializedName("timestamp") val timestamp: String,
     @SerializedName("source") val source: String,
     @SerializedName("is_forecast") val isForecast: Boolean = false

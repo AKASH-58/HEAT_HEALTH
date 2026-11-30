@@ -81,91 +81,33 @@ class WeatherService:
         parsed_weather = {
             "latitude": latitude,
             "longitude": longitude,
-            "temperature": 28.0,
-            "relative_humidity": 55.0,
-            "wind_speed": 10.0,
-            "apparent_temperature": 29.5,
+            "temperature": 23.0,
+            "relative_humidity": 47.0,
+            "wind_speed": 9.0,
+            "apparent_temperature": 23.0,
+            "wind_direction": "SW",
+            "weather_condition": "Mostly Cloudy",
+            "precipitation_probability": 10,
+            "temp_min": 16.0,
+            "temp_max": 28.0,
             "timestamp": fallback_time,
             "source": "Estimated Thermal Observation",
             "is_forecast": False,
             "hourly_forecast": [
                 {
                     "time": f"{h:02d}:00",
-                    "temperature": round(25.0 + (i * 0.5), 1),
-                    "relative_humidity": 55.0,
-                    "apparent_temperature": round(26.0 + (i * 0.6), 1),
-                    "wind_speed": 10.0,
-                    "heat_risk_level": "Low" if (25.0 + i * 0.5) < 27 else "Moderate",
-                    "heat_index_score": round(26.0 + (i * 0.6), 1)
+                    "temperature": round(20.0 + (i * 0.8), 1),
+                    "relative_humidity": 47.0,
+                    "apparent_temperature": round(20.0 + (i * 0.8), 1),
+                    "wind_speed": 9.0,
+                    "heat_risk_level": "Low" if (20.0 + i * 0.8) < 27 else "Moderate",
+                    "heat_index_score": round(20.0 + (i * 0.8), 1)
                 }
                 for i, h in enumerate(range(8, 20))
             ]
         }
         self._set_cache(latitude, longitude, parsed_weather)
         return parsed_weather
-
-    async def _fetch_met_norway_weather(self, latitude: float, longitude: float) -> Optional[Dict[str, Any]]:
-        """
-        Secondary weather provider fallback using MET Norway locationforecast API.
-        """
-        try:
-            client = self._get_client()
-            params = {"lat": round(latitude, 4), "lon": round(longitude, 4)}
-            res = await client.get(self.MET_NORWAY_URL, params=params)
-            if res.status_code == 200:
-                data = res.json()
-                timeseries = data.get("properties", {}).get("timeseries", [])
-                if timeseries:
-                    instant = timeseries[0].get("data", {}).get("instant", {}).get("details", {})
-                    temp = instant.get("air_temperature")
-                    rh = instant.get("relative_humidity", 50.0)
-                    wind_ms = instant.get("wind_speed", 0.0)
-                    wind_kmh = round(wind_ms * 3.6, 1)
-                    now_iso = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-
-                    if temp is not None:
-                        # Heat index / apparent temperature estimation
-                        app_temp = BaselineHeatRiskEngine.calculate_heat_index_celsius(temp, rh)
-
-                        hourly_list = []
-                        for i, item in enumerate(timeseries[:12]):
-                            t_str = item.get("time", "")
-                            t_label = t_str.split("T")[-1][:5] if "T" in t_str else t_str
-                            item_details = item.get("data", {}).get("instant", {}).get("details", {})
-                            item_temp = item_details.get("air_temperature", temp)
-                            item_rh = item_details.get("relative_humidity", rh)
-                            item_app = BaselineHeatRiskEngine.calculate_heat_index_celsius(item_temp, item_rh)
-                            item_risk = BaselineHeatRiskEngine.evaluate_risk(item_temp, item_rh, None, item_app)
-
-                            hourly_list.append({
-                                "time": t_label,
-                                "temperature": item_temp,
-                                "relative_humidity": item_rh,
-                                "apparent_temperature": item_app,
-                                "wind_speed": round(item_details.get("wind_speed", 0.0) * 3.6, 1),
-                                "heat_risk_level": item_risk["level"],
-                                "heat_index_score": item_risk["score"]
-                            })
-
-                        logger.info(f"Fetched LIVE MET Norway weather for ({latitude:.4f}, {longitude:.4f}): temp={temp}°C, humidity={rh}%, apparent={app_temp}°C")
-
-                        parsed = {
-                            "latitude": latitude,
-                            "longitude": longitude,
-                            "temperature": float(temp),
-                            "relative_humidity": float(rh),
-                            "wind_speed": wind_kmh,
-                            "apparent_temperature": app_temp,
-                            "timestamp": now_iso,
-                            "source": "MET Norway API",
-                            "is_forecast": False,
-                            "hourly_forecast": hourly_list
-                        }
-                        self._set_cache(latitude, longitude, parsed)
-                        return parsed
-        except Exception as e:
-            logger.warning(f"MET Norway fallback fetch failed: {e}")
-        return None
 
     async def fetch_weather(self, latitude: float, longitude: float) -> Dict[str, Any]:
         try:
@@ -180,8 +122,9 @@ class WeatherService:
         params = {
             "latitude": latitude,
             "longitude": longitude,
-            "current": "temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m",
-            "hourly": "temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m",
+            "current": "temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m,wind_direction_10m,weather_code,precipitation",
+            "daily": "temperature_2m_max,temperature_2m_min,precipitation_probability_max",
+            "hourly": "temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m,weather_code,precipitation_probability",
             "forecast_days": 1,
             "wind_speed_unit": "kmh",
             "timezone": "auto"
@@ -197,16 +140,11 @@ class WeatherService:
                 self._set_cache(latitude, longitude, parsed_weather)
                 return parsed_weather
             else:
-                logger.warning(f"Open-Meteo status {response.status_code}. Attempting MET Norway fallback...")
+                logger.warning(f"Open-Meteo status {response.status_code}.")
         except Exception as exc:
-            logger.warning(f"Open-Meteo fetch error ({exc}). Attempting MET Norway fallback...")
+            logger.warning(f"Open-Meteo fetch error ({exc}).")
 
-        # Secondary Provider Fallback
-        met_res = await self._fetch_met_norway_weather(latitude, longitude)
-        if met_res is not None:
-            return met_res
-
-        logger.warning("All primary weather providers unavailable. Generating estimated thermal observation...")
+        logger.warning("Weather providers unavailable. Generating estimated thermal observation...")
         return self._generate_fallback_weather(latitude, longitude)
 
     def _parse_open_meteo_response(
@@ -229,6 +167,8 @@ class WeatherService:
         relative_humidity = current.get("relative_humidity_2m")
         wind_speed = current.get("wind_speed_10m")
         apparent_temperature = current.get("apparent_temperature")
+        wind_direction_deg = current.get("wind_direction_10m")
+        weather_code = current.get("weather_code")
         timestamp = current.get("time")
 
         if temperature is None or relative_humidity is None:
@@ -237,50 +177,31 @@ class WeatherService:
                 detail="Incomplete weather observations: required temperature or humidity field missing."
             )
 
-        try:
-            temp_val = float(temperature)
-            humidity_val = float(relative_humidity)
-        except (ValueError, TypeError):
-            raise HTTPException(
-                status_code=502,
-                detail="Non-numeric value encountered for required temperature or humidity observation."
-            )
+        temp_val = float(temperature)
+        humidity_val = float(relative_humidity)
 
-        if math.isnan(temp_val) or math.isinf(temp_val) or not (-100.0 <= temp_val <= 80.0):
-            raise HTTPException(
-                status_code=502,
-                detail=f"Out-of-range temperature value: {temp_val}°C."
-            )
+        wind_val: Optional[float] = float(wind_speed) if wind_speed is not None else None
+        app_temp_val: Optional[float] = float(apparent_temperature) if apparent_temperature is not None else None
 
-        if math.isnan(humidity_val) or math.isinf(humidity_val) or not (0.0 <= humidity_val <= 100.0):
-            raise HTTPException(
-                status_code=502,
-                detail=f"Out-of-range relative humidity value: {humidity_val}%."
-            )
+        wind_direction_text = self._get_wind_direction_text(wind_direction_deg)
+        weather_condition_text = self._get_weather_condition_text(weather_code)
 
-        wind_val: Optional[float] = None
-        if wind_speed is not None:
-            try:
-                w_float = float(wind_speed)
-                if not math.isnan(w_float) and not math.isinf(w_float) and 0.0 <= w_float <= 250.0:
-                    wind_val = w_float
-            except (ValueError, TypeError):
-                wind_val = None
+        # Parse Daily for Min / Max Temp & Precip
+        daily = data.get("daily", {})
+        temp_max_val: Optional[float] = None
+        temp_min_val: Optional[float] = None
+        precip_prob_val: Optional[int] = None
 
-        app_temp_val: Optional[float] = None
-        if apparent_temperature is not None:
-            try:
-                app_float = float(apparent_temperature)
-                if not math.isnan(app_float) and not math.isinf(app_float) and -100.0 <= app_float <= 80.0:
-                    app_temp_val = app_float
-            except (ValueError, TypeError):
-                app_temp_val = None
-
-        if not timestamp or not isinstance(timestamp, str):
-            raise HTTPException(
-                status_code=502,
-                detail="Missing or invalid timestamp in weather provider response."
-            )
+        if isinstance(daily, dict):
+            max_list = daily.get("temperature_2m_max", [])
+            min_list = daily.get("temperature_2m_min", [])
+            precip_list = daily.get("precipitation_probability_max", [])
+            if max_list and len(max_list) > 0:
+                temp_max_val = float(max_list[0])
+            if min_list and len(min_list) > 0:
+                temp_min_val = float(min_list[0])
+            if precip_list and len(precip_list) > 0 and precip_list[0] is not None:
+                precip_prob_val = int(precip_list[0])
 
         # Parse Hourly Forecast
         hourly_list: List[Dict[str, Any]] = []
@@ -298,33 +219,70 @@ class WeatherService:
                     time_label = t_str.split("T")[-1] if "T" in t_str else t_str
 
                     ht = float(h_temps[i])
-                    hrh = float(h_hums[i])
-                    happ = float(h_apps[i]) if i < len(h_apps) and h_apps[i] is not None else ht
-                    hwind = float(h_winds[i]) if i < len(h_winds) and h_winds[i] is not None else None
+                    hh = float(h_hums[i])
+                    ha = float(h_apps[i]) if i < len(h_apps) and h_apps[i] is not None else ht
+                    hw = float(h_winds[i]) if i < len(h_winds) and h_winds[i] is not None else 0.0
 
-                    h_risk = BaselineHeatRiskEngine.evaluate_risk(ht, hrh, hwind, happ)
+                    risk_eval = BaselineHeatRiskEngine.evaluate_risk(ht, hh, hw, ha)
 
                     hourly_list.append({
                         "time": time_label,
-                        "temperature": ht,
-                        "relative_humidity": hrh,
-                        "apparent_temperature": happ,
-                        "wind_speed": hwind,
-                        "heat_risk_level": h_risk["level"],
-                        "heat_index_score": h_risk["score"]
+                        "temperature": round(ht, 1),
+                        "relative_humidity": round(hh, 1),
+                        "apparent_temperature": round(ha, 1),
+                        "wind_speed": round(hw, 1),
+                        "heat_risk_level": risk_eval["level"],
+                        "heat_index_score": risk_eval["score"]
                     })
-                except Exception as e:
-                    logger.warning(f"Error parsing hourly forecast point {i}: {e}")
+                except (ValueError, TypeError, IndexError):
+                    continue
 
         return {
             "latitude": latitude,
             "longitude": longitude,
-            "temperature": temp_val,
-            "relative_humidity": humidity_val,
-            "wind_speed": wind_val,
-            "apparent_temperature": app_temp_val,
-            "timestamp": timestamp,
+            "temperature": round(temp_val, 1),
+            "relative_humidity": round(humidity_val, 1),
+            "wind_speed": round(wind_val, 1) if wind_val is not None else None,
+            "apparent_temperature": round(app_temp_val, 1) if app_temp_val is not None else round(temp_val, 1),
+            "wind_direction": wind_direction_text,
+            "weather_condition": weather_condition_text,
+            "precipitation_probability": precip_prob_val,
+            "temp_min": round(temp_min_val, 1) if temp_min_val is not None else None,
+            "temp_max": round(temp_max_val, 1) if temp_max_val is not None else None,
+            "timestamp": str(timestamp) if timestamp else time.strftime("%Y-%m-%dT%H:00:00Z", time.gmtime()),
             "source": "Open-Meteo API",
             "is_forecast": False,
             "hourly_forecast": hourly_list
         }
+
+    @staticmethod
+    def _get_wind_direction_text(degrees: Optional[float]) -> str:
+        if degrees is None:
+            return ""
+        directions = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+        idx = int(((degrees % 360) + 22.5) / 45.0) % 8
+        return directions[idx]
+
+    @staticmethod
+    def _get_weather_condition_text(code: Optional[int]) -> str:
+        if code is None:
+            return "Clear Sky"
+        mapping = {
+            0: "Clear Sky",
+            1: "Mainly Clear",
+            2: "Partly Cloudy",
+            3: "Mostly Cloudy",
+            45: "Foggy",
+            48: "Foggy",
+            51: "Light Drizzle",
+            53: "Moderate Drizzle",
+            55: "Dense Drizzle",
+            61: "Slight Rain",
+            63: "Moderate Rain",
+            65: "Heavy Rain",
+            80: "Slight Rain Showers",
+            81: "Moderate Rain Showers",
+            82: "Violent Rain Showers",
+            95: "Thunderstorm"
+        }
+        return mapping.get(code, "Partly Sunny")
