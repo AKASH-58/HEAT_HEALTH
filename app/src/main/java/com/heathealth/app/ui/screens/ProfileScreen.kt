@@ -1,9 +1,14 @@
 package com.heathealth.app.ui.screens
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,10 +31,12 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.DirectionsRun
 import androidx.compose.material.icons.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Save
@@ -73,6 +80,7 @@ import com.heathealth.app.ui.components.bounceClick
 import com.heathealth.app.ui.theme.HeatHealthTheme
 import com.heathealth.app.ui.theme.withTabularNums
 import com.heathealth.app.util.LanguageManager
+import com.heathealth.app.util.NotificationHelper
 import com.heathealth.app.viewmodel.StudentProfileViewModel
 
 private data class RoutineOption(
@@ -86,12 +94,18 @@ private data class RoutineOption(
 @Composable
 fun ProfileScreen(
     viewModel: StudentProfileViewModel = viewModel(),
+    isDarkTheme: Boolean = isSystemInDarkTheme(),
+    onToggleTheme: () -> Unit = {},
     onNavigateToAlerts: () -> Unit = {}
 ) {
     val colors = HeatHealthTheme.colors
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { _ -> }
 
     LaunchedEffect(uiState.successMessage) {
         uiState.successMessage?.let { msg ->
@@ -122,7 +136,25 @@ fun ProfileScreen(
                 title = stringResource(R.string.student_profile_preferences),
                 subtitle = stringResource(R.string.customize_activity_language_hydration),
                 icon = Icons.Default.Person,
-                onNavigateToAlerts = onNavigateToAlerts
+                onNavigateToAlerts = onNavigateToAlerts,
+                extraAction = {
+                    Box(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(CircleShape)
+                            .background(colors.surface)
+                            .border(1.dp, colors.border, CircleShape)
+                            .bounceClick(onClick = onToggleTheme),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = if (isDarkTheme) Icons.Default.LightMode else Icons.Default.DarkMode,
+                            contentDescription = if (isDarkTheme) "Switch to Light Mode" else "Switch to Dark Mode",
+                            tint = if (isDarkTheme) colors.sunAccent else colors.brandPrimary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
             )
 
             // Student Hero Avatar & Gamified Quick Stats Card
@@ -224,6 +256,65 @@ fun ProfileScreen(
                                 color = colors.brandPrimary
                             )
                         }
+                    }
+                }
+            }
+
+            // Appearance / Theme Switcher Card (Light & Dark Mode)
+            HeatHealthCard(containerColor = colors.surface) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (isDarkTheme) Icons.Default.DarkMode else Icons.Default.LightMode,
+                            contentDescription = null,
+                            tint = if (isDarkTheme) colors.brandPrimary else colors.sunAccent,
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Column {
+                            Text(
+                                text = "App Appearance",
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = colors.textPrimary
+                            )
+                            Text(
+                                text = "Switch between Light Mode and Dark Mode",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.textSecondary
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        ThemeOptionTile(
+                            label = "Light Mode",
+                            subtitle = "Crisp Alabaster",
+                            icon = Icons.Default.LightMode,
+                            iconTint = colors.sunAccent,
+                            isSelected = !isDarkTheme,
+                            onClick = { if (isDarkTheme) onToggleTheme() },
+                            modifier = Modifier.weight(1f)
+                        )
+                        ThemeOptionTile(
+                            label = "Dark Mode",
+                            subtitle = "Midnight Obsidian",
+                            icon = Icons.Default.DarkMode,
+                            iconTint = colors.brandPrimary,
+                            isSelected = isDarkTheme,
+                            onClick = { if (!isDarkTheme) onToggleTheme() },
+                            modifier = Modifier.weight(1f)
+                        )
                     }
                 }
             }
@@ -537,7 +628,14 @@ fun ProfileScreen(
 
                         Switch(
                             checked = uiState.remindersEnabled,
-                            onCheckedChange = { viewModel.onRemindersToggled(it) },
+                            onCheckedChange = { enabled ->
+                                if (enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                    !NotificationHelper.hasNotificationPermission(context)
+                                ) {
+                                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                }
+                                viewModel.onRemindersToggled(enabled)
+                            },
                             colors = SwitchDefaults.colors(checkedThumbColor = colors.onBrandPrimary, checkedTrackColor = colors.brandPrimary)
                         )
                     }
@@ -667,6 +765,84 @@ fun ProfileScreen(
             }
 
             Spacer(modifier = Modifier.height(14.dp))
+        }
+    }
+}
+
+@Composable
+private fun ThemeOptionTile(
+    label: String,
+    subtitle: String,
+    icon: ImageVector,
+    iconTint: Color,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = HeatHealthTheme.colors
+    Row(
+        modifier = modifier
+            .defaultMinSize(minHeight = 64.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(if (isSelected) colors.surfaceAccent else colors.surfaceTonal)
+            .border(
+                width = if (isSelected) 1.5.dp else 1.dp,
+                color = if (isSelected) colors.brandPrimary else colors.border,
+                shape = RoundedCornerShape(18.dp)
+            )
+            .bounceClick(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(colors.surface),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                tint = iconTint,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Bold,
+                color = if (isSelected) colors.brandPrimary else colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.textSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        if (isSelected) {
+            Box(
+                modifier = Modifier
+                    .size(20.dp)
+                    .clip(CircleShape)
+                    .background(colors.brandPrimary),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Check,
+                    contentDescription = "Selected",
+                    tint = Color.White,
+                    modifier = Modifier.size(13.dp)
+                )
+            }
         }
     }
 }

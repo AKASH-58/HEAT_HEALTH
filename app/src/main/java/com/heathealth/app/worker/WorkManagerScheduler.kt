@@ -11,7 +11,11 @@ object WorkManagerScheduler {
     const val HYDRATION_WORK_NAME = "hydration_reminder_work"
     const val HEAT_ALERT_WORK_NAME = "heat_alert_check_work"
 
-    fun scheduleHydrationReminders(context: Context, intervalHours: Int) {
+    fun scheduleHydrationReminders(
+        context: Context,
+        intervalHours: Int,
+        replaceExisting: Boolean = true
+    ) {
         try {
             val workManager = WorkManager.getInstance(context)
             val hours = intervalHours.coerceAtLeast(1).toLong()
@@ -22,7 +26,7 @@ object WorkManagerScheduler {
 
             workManager.enqueueUniquePeriodicWork(
                 HYDRATION_WORK_NAME,
-                ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE,
+                if (replaceExisting) ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE else ExistingPeriodicWorkPolicy.KEEP,
                 request
             )
         } catch (e: Throwable) {

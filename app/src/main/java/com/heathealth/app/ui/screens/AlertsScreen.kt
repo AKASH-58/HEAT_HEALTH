@@ -1,7 +1,11 @@
 package com.heathealth.app.ui.screens
 
+import android.Manifest
 import android.content.Intent
+import android.os.Build
 import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -26,9 +30,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.NotificationsNone
@@ -51,13 +57,22 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -67,6 +82,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.heathealth.app.R
 import com.heathealth.app.data.local.entity.AlertLogEntity
@@ -75,13 +93,14 @@ import com.heathealth.app.data.model.RiskLevel
 import com.heathealth.app.network.dto.UpcomingForecastItemDto
 import com.heathealth.app.ui.components.HeatHealthCard
 import com.heathealth.app.ui.components.RiskBadge
-import com.heathealth.app.ui.components.ScreenHeader
 import com.heathealth.app.ui.components.SectionHeader
+import com.heathealth.app.ui.components.bounceClick
 import com.heathealth.app.ui.theme.HeatHealthTheme
 import com.heathealth.app.ui.theme.withTabularNums
 import com.heathealth.app.util.NotificationHelper
 import com.heathealth.app.viewmodel.AlertsViewModel
 import com.heathealth.app.viewmodel.UpcomingForecastUiState
+import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -89,20 +108,100 @@ import java.util.Locale
 
 @Composable
 fun AlertsScreen(
-    viewModel: AlertsViewModel = viewModel()
+    viewModel: AlertsViewModel = viewModel(),
+    onNavigateHome: () -> Unit = {}
 ) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val colors = HeatHealthTheme.colors
+    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
 
     val alertsUiState by viewModel.alertsUiState.collectAsState()
     val upcomingForecastState by viewModel.upcomingForecastState.collectAsState()
     val alertHistory by viewModel.alertHistory.collectAsState()
     val userPrefs by viewModel.userPreferences.collectAsState()
     val isRefreshing by viewModel.isRefreshing.collectAsState()
+    val feedbackMessage by viewModel.feedbackMessage.collectAsState()
 
-    val hasNotificationPermission = NotificationHelper.hasNotificationPermission(context)
+    var hasNotificationPermission by remember {
+        mutableStateOf(NotificationHelper.hasNotificationPermission(context))
+    }
+    var pendingActionAfterGrant by remember { mutableStateOf<String?>(null) }
+
+    fun openNotificationSettings() {
+        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+            putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+        }
+        context.startActivity(intent)
+    }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                hasNotificationPermission = NotificationHelper.hasNotificationPermission(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        hasNotificationPermission = NotificationHelper.hasNotificationPermission(context)
+        val pending = pendingActionAfterGrant
+        pendingActionAfterGrant = null
+        if (granted || hasNotificationPermission) {
+            when (pending) {
+                "test_alert" -> viewModel.triggerLocalTestNotification(context)
+                "enable_alerts" -> viewModel.updateHeatAlertsEnabled(context, true)
+            }
+        } else {
+            coroutineScope.launch {
+                val res = snackbarHostState.showSnackbar(
+                    message = "Notification permission denied — enable it in Settings to receive alerts.",
+                    actionLabel = "Settings",
+                    duration = SnackbarDuration.Long
+                )
+                if (res == SnackbarResult.ActionPerformed) {
+                    openNotificationSettings()
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(feedbackMessage) {
+        feedbackMessage?.let { msg ->
+            snackbarHostState.showSnackbar(msg, duration = SnackbarDuration.Short)
+            viewModel.clearFeedbackMessage()
+        }
+    }
+
+    fun requestNotificationPermissionOrRun(actionTag: String, onAlreadyGranted: () -> Unit) {
+        val currentlyGranted = NotificationHelper.hasNotificationPermission(context)
+        hasNotificationPermission = currentlyGranted
+        if (currentlyGranted) {
+            onAlreadyGranted()
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pendingActionAfterGrant = actionTag
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            coroutineScope.launch {
+                val res = snackbarHostState.showSnackbar(
+                    message = "Notifications are disabled for HeatHealth in system settings.",
+                    actionLabel = "Settings",
+                    duration = SnackbarDuration.Long
+                )
+                if (res == SnackbarResult.ActionPerformed) {
+                    openNotificationSettings()
+                }
+            }
+        }
+    }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = colors.background
     ) { innerPadding ->
         Column(
@@ -113,37 +212,96 @@ fun AlertsScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            ScreenHeader(
-                title = stringResource(R.string.smart_heat_alerts),
-                subtitle = stringResource(R.string.smart_heat_alerts_sub),
-                icon = Icons.Default.NotificationsActive,
-                extraAction = {
-                    IconButton(
-                        onClick = { viewModel.refreshAlerts() },
-                        enabled = !isRefreshing,
+            // Top Bar with Prominent Home Back Button + Title + Refresh
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 8.dp)
+                ) {
+                    Row(
                         modifier = Modifier
-                            .size(42.dp)
+                            .defaultMinSize(minHeight = 42.dp)
                             .clip(CircleShape)
-                            .background(colors.surface)
-                            .border(1.dp, colors.border, CircleShape)
+                            .background(colors.surfaceAccent)
+                            .border(1.dp, colors.borderStrong, CircleShape)
+                            .bounceClick(onClick = onNavigateHome)
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
-                        if (isRefreshing) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(20.dp),
-                                color = colors.brandPrimary,
-                                strokeWidth = 2.dp
-                            )
-                        } else {
-                            Icon(
-                                imageVector = Icons.Default.Refresh,
-                                contentDescription = "Refresh Data",
-                                tint = colors.brandPrimary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back to Home",
+                            tint = colors.brandPrimary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Icon(
+                            imageVector = Icons.Default.Home,
+                            contentDescription = null,
+                            tint = colors.brandPrimary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = stringResource(R.string.nav_home),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = colors.brandPrimary
+                        )
+                    }
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.smart_heat_alerts),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = colors.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = stringResource(R.string.smart_heat_alerts_sub),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.textSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
-            )
+
+                IconButton(
+                    onClick = { viewModel.refreshAlerts() },
+                    enabled = !isRefreshing,
+                    modifier = Modifier
+                        .size(42.dp)
+                        .clip(CircleShape)
+                        .background(colors.surface)
+                        .border(1.dp, colors.border, CircleShape)
+                ) {
+                    if (isRefreshing) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            color = colors.brandPrimary,
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Default.Refresh,
+                            contentDescription = "Refresh Data",
+                            tint = colors.brandPrimary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            }
 
             // Section A: Live Environmental Thermal Risk
             SectionHeader(title = stringResource(R.string.live_environmental_thermal_risk))
@@ -192,16 +350,28 @@ fun AlertsScreen(
                 heatAlertsEnabled = userPrefs.heatAlertsEnabled,
                 alertThreshold = userPrefs.alertThreshold,
                 reminderFrequency = userPrefs.reminderFrequencyHours,
-                onToggleEnabled = { enabled -> viewModel.updateHeatAlertsEnabled(context, enabled) },
+                onToggleEnabled = { enabled ->
+                    if (enabled) {
+                        requestNotificationPermissionOrRun("enable_alerts") {
+                            viewModel.updateHeatAlertsEnabled(context, true)
+                        }
+                    } else {
+                        viewModel.updateHeatAlertsEnabled(context, false)
+                    }
+                },
                 onThresholdSelected = { threshold -> viewModel.updateAlertThreshold(threshold) },
                 onFrequencySelected = { freq -> viewModel.updateReminderFrequencyHours(freq) },
-                onOpenSettings = {
-                    val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
-                        putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                onOpenSettings = { openNotificationSettings() },
+                onRequestPermission = {
+                    requestNotificationPermissionOrRun("enable_alerts") {
+                        openNotificationSettings()
                     }
-                    context.startActivity(intent)
                 },
-                onTestAlert = { viewModel.triggerLocalTestNotification(context) }
+                onTestAlert = {
+                    requestNotificationPermissionOrRun("test_alert") {
+                        viewModel.triggerLocalTestNotification(context)
+                    }
+                }
             )
 
             Spacer(modifier = Modifier.height(14.dp))
@@ -659,6 +829,7 @@ private fun NotificationPreferencesCard(
     onThresholdSelected: (String) -> Unit,
     onFrequencySelected: (Int) -> Unit,
     onOpenSettings: () -> Unit,
+    onRequestPermission: () -> Unit,
     onTestAlert: () -> Unit
 ) {
     val colors = HeatHealthTheme.colors
@@ -670,12 +841,13 @@ private fun NotificationPreferencesCard(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             val highPalette = colors.riskPalette(RiskLevel.HIGH)
-            // Permission Status Row
+            // Permission Status Row (tap row to grant permission or open notification settings)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(18.dp))
                     .background(if (hasPermission) colors.surfaceAccent else highPalette.badgeBg)
+                    .bounceClick(onClick = onRequestPermission)
                     .padding(14.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically

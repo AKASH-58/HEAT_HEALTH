@@ -572,7 +572,7 @@ class HeatHealthRepository(
     suspend fun fetchAlertHistory(limit: Int = 20, offset: Int = 0): Result<List<AlertLogEntity>> {
         try {
             val response = apiService.getAlertHistory(limit, offset)
-            val entities = response.alerts.map { dto ->
+            val remoteEntities = response.alerts.map { dto ->
                 AlertLogEntity(
                     isoTimestamp = dto.isoTimestamp,
                     timestamp = dto.timestamp,
@@ -584,7 +584,7 @@ class HeatHealthRepository(
             }
 
             alertLogDao?.let { dao ->
-                entities.forEach { entity ->
+                remoteEntities.forEach { entity ->
                     try {
                         dao.insertAlert(entity)
                     } catch (e: Exception) {
@@ -593,7 +593,8 @@ class HeatHealthRepository(
                 }
             }
 
-            return Result.success(entities)
+            val merged = mergeWithLocalAlerts(remoteEntities, limit)
+            return Result.success(merged)
         } catch (initialErr: Exception) {
             if (enableCandidateFailover) {
                 for (candidateUrl in BackendApiConfig.getCandidateBaseUrls()) {
@@ -602,7 +603,7 @@ class HeatHealthRepository(
                         val response = service.getAlertHistory(limit, offset)
                         BackendApiConfig.baseUrl = candidateUrl
                         this.apiService = service
-                        val entities = response.alerts.map { dto ->
+                        val remoteEntities = response.alerts.map { dto ->
                             AlertLogEntity(
                                 isoTimestamp = dto.isoTimestamp,
                                 timestamp = dto.timestamp,
@@ -612,7 +613,7 @@ class HeatHealthRepository(
                                 triggerSource = dto.triggerSource
                             )
                         }
-                        return Result.success(entities)
+                        return Result.success(mergeWithLocalAlerts(remoteEntities, limit))
                     } catch (e: Exception) {
                         // ignore and try next candidate
                     }
@@ -626,6 +627,21 @@ class HeatHealthRepository(
                 Result.failure(IOException("Failed to fetch alert history: ${initialErr.localizedMessage}", initialErr))
             }
         }
+    }
+
+    private suspend fun mergeWithLocalAlerts(
+        remoteEntities: List<AlertLogEntity>,
+        limit: Int
+    ): List<AlertLogEntity> {
+        val localAlerts = try {
+            alertLogDao?.getRecentAlerts(limit)?.firstOrNull() ?: emptyList()
+        } catch (_: Exception) {
+            emptyList()
+        }
+        return (localAlerts + remoteEntities)
+            .distinctBy { "${it.timestamp}_${it.title}_${it.riskLevel}" }
+            .sortedByDescending { it.timestamp }
+            .take(limit)
     }
 
     suspend fun logAlert(
@@ -696,8 +712,64 @@ class HeatHealthRepository(
                         // try next
                     }
                 }
+
+                // Direct Open-Meteo Fallback for Upcoming Risk Periods when backend is unavailable
+                val directForecast = fetchDirectOpenMeteoUpcomingForecast(latitude, longitude, label)
+                if (directForecast.isSuccess) {
+                    return directForecast
+                }
             }
             return Result.failure(IOException("Failed to fetch upcoming forecast: ${initialErr.localizedMessage}", initialErr))
+        }
+    }
+
+    private suspend fun fetchDirectOpenMeteoUpcomingForecast(
+        latitude: Double,
+        longitude: Double,
+        label: String?
+    ): Result<com.heathealth.app.network.dto.UpcomingForecastResponseDto> {
+        return try {
+            val openMeteoService = BackendApiConfig.createOpenMeteoApiService()
+            val forecastRes = openMeteoService.getForecast(latitude, longitude)
+            val hourly = forecastRes.hourly
+                ?: return Result.failure(IOException("Open-Meteo hourly forecast unavailable"))
+
+            val items = mutableListOf<com.heathealth.app.network.dto.UpcomingForecastItemDto>()
+            val count = minOf(24, hourly.time.size)
+            for (i in 0 until count step 3) {
+                val timeStr = hourly.time[i].takeLast(5)
+                val temp = hourly.temperature2m.getOrNull(i) ?: continue
+                val hum = hourly.relativeHumidity2m.getOrNull(i) ?: 50.0
+                val apparent = hourly.apparentTemperature.getOrNull(i) ?: temp
+                val wind = hourly.windSpeed10m.getOrNull(i) ?: 8.0
+                val eval = BaselineHeatRiskEngine.evaluateRisk(temp, hum, wind, apparent)
+                items.add(
+                    com.heathealth.app.network.dto.UpcomingForecastItemDto(
+                        timePeriod = timeStr,
+                        temperatureC = temp,
+                        humidityPercent = hum,
+                        apparentTemperatureC = apparent,
+                        riskLevel = eval.riskPrediction.level.displayName,
+                        recommendations = eval.recommendations.map { it.title }
+                    )
+                )
+            }
+
+            // Sort peak heat risk windows first while preserving meaningful upcoming slots
+            val prioritized = items.sortedByDescending {
+                RiskLevel.fromDisplayName(it.riskLevel).ordinal
+            }.take(6)
+
+            Result.success(
+                com.heathealth.app.network.dto.UpcomingForecastResponseDto(
+                    forecastAvailable = prioritized.isNotEmpty(),
+                    locationLabel = label?.takeIf { it.isNotBlank() } ?: "Device Location",
+                    items = prioritized,
+                    generatedAt = java.time.Instant.now().toString()
+                )
+            )
+        } catch (e: Exception) {
+            Result.failure(e)
         }
     }
 

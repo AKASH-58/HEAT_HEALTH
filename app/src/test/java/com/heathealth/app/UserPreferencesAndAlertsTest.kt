@@ -20,6 +20,7 @@ class UserPreferencesAndAlertsTest {
         assertTrue(prefs.heatAlertsEnabled)
         assertEquals("High", prefs.alertThreshold)
         assertEquals("", prefs.lastAlertedRiskLevel)
+        assertEquals("system", prefs.themeMode)
     }
 
     @Test

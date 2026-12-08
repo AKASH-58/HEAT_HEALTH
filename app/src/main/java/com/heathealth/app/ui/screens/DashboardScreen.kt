@@ -7,6 +7,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,7 +26,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.HealthAndSafety
+import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material3.Card
@@ -75,6 +78,7 @@ import com.heathealth.app.ui.components.WeatherSummaryCard
 import com.heathealth.app.ui.components.bounceClick
 import com.heathealth.app.ui.theme.HeatHealthTheme
 import com.heathealth.app.util.LocationHelper
+import com.heathealth.app.util.NotificationHelper
 import com.heathealth.app.viewmodel.DashboardViewModel
 import kotlinx.coroutines.launch
 import java.time.LocalTime
@@ -82,6 +86,8 @@ import java.time.LocalTime
 @Composable
 fun DashboardScreen(
     viewModel: DashboardViewModel = viewModel(),
+    isDarkTheme: Boolean = isSystemInDarkTheme(),
+    onToggleTheme: () -> Unit = {},
     onNavigateToCoolMap: () -> Unit = {},
     onNavigateToRiskHistory: () -> Unit = {},
     onNavigateToAlerts: () -> Unit = {},
@@ -121,15 +127,20 @@ fun DashboardScreen(
     }
 
     LaunchedEffect(Unit) {
+        val permsToRequest = mutableListOf<String>()
         if (LocationHelper.hasLocationPermission(context)) {
             fetchAndApplyDeviceLocation()
         } else {
-            locationPermissionLauncher.launch(
-                arrayOf(
-                    android.Manifest.permission.ACCESS_FINE_LOCATION,
-                    android.Manifest.permission.ACCESS_COARSE_LOCATION
-                )
-            )
+            permsToRequest += android.Manifest.permission.ACCESS_FINE_LOCATION
+            permsToRequest += android.Manifest.permission.ACCESS_COARSE_LOCATION
+        }
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
+            !NotificationHelper.hasNotificationPermission(context)
+        ) {
+            permsToRequest += android.Manifest.permission.POST_NOTIFICATIONS
+        }
+        if (permsToRequest.isNotEmpty()) {
+            locationPermissionLauncher.launch(permsToRequest.toTypedArray())
         }
     }
 
@@ -152,6 +163,8 @@ fun DashboardScreen(
         ) {
             DashboardGreetingHeader(
                 studentName = studentName,
+                isDarkTheme = isDarkTheme,
+                onToggleTheme = onToggleTheme,
                 onNavigateToAlerts = onNavigateToAlerts
             )
 
@@ -431,6 +444,8 @@ private fun FeatureShortcutCard(
 @Composable
 private fun DashboardGreetingHeader(
     studentName: String = "Student",
+    isDarkTheme: Boolean = isSystemInDarkTheme(),
+    onToggleTheme: () -> Unit = {},
     onNavigateToAlerts: () -> Unit = {}
 ) {
     val colors = HeatHealthTheme.colors
@@ -480,21 +495,43 @@ private fun DashboardGreetingHeader(
             }
         }
 
-        Box(
-            modifier = Modifier
-                .size(42.dp)
-                .clip(CircleShape)
-                .background(colors.surface)
-                .border(1.dp, colors.border, CircleShape)
-                .bounceClick(onClick = onNavigateToAlerts),
-            contentAlignment = Alignment.Center
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Icon(
-                imageVector = Icons.Default.NotificationsActive,
-                contentDescription = stringResource(R.string.smart_heat_alerts),
-                tint = colors.brandPrimary,
-                modifier = Modifier.size(20.dp)
-            )
+            Box(
+                modifier = Modifier
+                    .size(42.dp)
+                    .clip(CircleShape)
+                    .background(colors.surface)
+                    .border(1.dp, colors.border, CircleShape)
+                    .bounceClick(onClick = onToggleTheme),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = if (isDarkTheme) Icons.Default.LightMode else Icons.Default.DarkMode,
+                    contentDescription = if (isDarkTheme) "Switch to Light Mode" else "Switch to Dark Mode",
+                    tint = if (isDarkTheme) colors.sunAccent else colors.brandPrimary,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+
+            Box(
+                modifier = Modifier
+                    .size(42.dp)
+                    .clip(CircleShape)
+                    .background(colors.surface)
+                    .border(1.dp, colors.border, CircleShape)
+                    .bounceClick(onClick = onNavigateToAlerts),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.NotificationsActive,
+                    contentDescription = stringResource(R.string.smart_heat_alerts),
+                    tint = colors.brandPrimary,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
         }
     }
 }

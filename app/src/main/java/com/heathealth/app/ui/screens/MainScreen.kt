@@ -3,10 +3,12 @@ package com.heathealth.app.ui.screens
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.HealthAndSafety
 import androidx.compose.material.icons.filled.Home
@@ -68,6 +70,8 @@ sealed class BottomNavItem(
 fun MainScreen(
     viewModel: DashboardViewModel = viewModel(),
     initialRoute: String = BottomNavItem.Home.route,
+    isDarkTheme: Boolean = isSystemInDarkTheme(),
+    onToggleTheme: () -> Unit = {},
     selectedLanguage: String = "en",
     onLanguageSelected: (String) -> Unit = {}
 ) {
@@ -87,6 +91,14 @@ fun MainScreen(
     val currentRoute = navBackStackEntry?.destination?.route
 
     val validStartDestination = if (navItems.any { it.route == initialRoute }) initialRoute else BottomNavItem.Home.route
+
+    LaunchedEffect(initialRoute) {
+        if (initialRoute == "alerts" && navController.currentDestination?.route != "alerts") {
+            navController.navigate("alerts") {
+                launchSingleTop = true
+            }
+        }
+    }
 
     Scaffold(
         containerColor = colors.background,
@@ -122,6 +134,8 @@ fun MainScreen(
             composable(BottomNavItem.Home.route) {
                 DashboardScreen(
                     viewModel = viewModel,
+                    isDarkTheme = isDarkTheme,
+                    onToggleTheme = onToggleTheme,
                     onNavigateToCoolMap = {
                         navController.navigate(BottomNavItem.RiskMap.route) {
                             popUpTo(navController.graph.findStartDestination().id) {
@@ -181,7 +195,22 @@ fun MainScreen(
                 )
             }
             composable("alerts") {
-                AlertsScreen()
+                AlertsScreen(
+                    onNavigateHome = {
+                        val poppedToHome = navController.popBackStack(
+                            route = BottomNavItem.Home.route,
+                            inclusive = false
+                        )
+                        if (!poppedToHome) {
+                            navController.navigate(BottomNavItem.Home.route) {
+                                popUpTo(navController.graph.findStartDestination().id) {
+                                    inclusive = false
+                                }
+                                launchSingleTop = true
+                            }
+                        }
+                    }
+                )
             }
             composable(BottomNavItem.Safety.route) {
                 SafetyScreen(
@@ -190,6 +219,8 @@ fun MainScreen(
             }
             composable(BottomNavItem.Profile.route) {
                 ProfileScreen(
+                    isDarkTheme = isDarkTheme,
+                    onToggleTheme = onToggleTheme,
                     onNavigateToAlerts = { navController.navigate("alerts") }
                 )
             }

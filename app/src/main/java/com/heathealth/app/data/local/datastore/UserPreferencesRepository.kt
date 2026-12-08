@@ -28,7 +28,8 @@ data class UserPreferences(
     val selectedMapType: String = "DEFAULT",
     val lastLatitude: Double = 0.0,
     val lastLongitude: Double = 0.0,
-    val lastLocationLabel: String = ""
+    val lastLocationLabel: String = "",
+    val themeMode: String = "system"
 )
 
 open class UserPreferencesRepository(private val context: Context?) {
@@ -47,6 +48,7 @@ open class UserPreferencesRepository(private val context: Context?) {
         val LAST_LATITUDE = doublePreferencesKey("last_latitude")
         val LAST_LONGITUDE = doublePreferencesKey("last_longitude")
         val LAST_LOCATION_LABEL = stringPreferencesKey("last_location_label")
+        val THEME_MODE = stringPreferencesKey("theme_mode")
     }
 
     open val userPreferencesFlow: Flow<UserPreferences> = context?.dataStore?.data?.map { preferences ->
@@ -63,6 +65,7 @@ open class UserPreferencesRepository(private val context: Context?) {
         val lat = preferences[PreferencesKeys.LAST_LATITUDE] ?: 0.0
         val lng = preferences[PreferencesKeys.LAST_LONGITUDE] ?: 0.0
         val label = preferences[PreferencesKeys.LAST_LOCATION_LABEL] ?: ""
+        val themeMode = preferences[PreferencesKeys.THEME_MODE] ?: "system"
 
         UserPreferences(
             hydrationRemindersEnabled = remindersEnabled,
@@ -77,9 +80,16 @@ open class UserPreferencesRepository(private val context: Context?) {
             selectedMapType = mapType,
             lastLatitude = lat,
             lastLongitude = lng,
-            lastLocationLabel = label
+            lastLocationLabel = label,
+            themeMode = themeMode
         )
     } ?: kotlinx.coroutines.flow.flowOf(UserPreferences())
+
+    open suspend fun updateThemeMode(mode: String) {
+        context?.dataStore?.edit { preferences ->
+            preferences[PreferencesKeys.THEME_MODE] = mode
+        }
+    }
 
     open suspend fun updateSelectedMapType(mapType: String) {
         context?.dataStore?.edit { preferences ->

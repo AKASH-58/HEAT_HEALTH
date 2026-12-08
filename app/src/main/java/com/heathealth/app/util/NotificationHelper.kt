@@ -9,8 +9,10 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.heathealth.app.MainActivity
+import com.heathealth.app.R
 import com.heathealth.app.worker.HydrationActionReceiver
 
 object NotificationHelper {
@@ -30,6 +32,7 @@ object NotificationHelper {
             NotificationManager.IMPORTANCE_DEFAULT
         ).apply {
             description = "Periodic reminders to stay hydrated during warm student activities."
+            enableVibration(true)
         }
 
         val alertChannel = NotificationChannel(
@@ -38,6 +41,8 @@ object NotificationHelper {
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
             description = "High or Extreme thermal risk warning alerts."
+            enableVibration(true)
+            enableLights(true)
         }
 
         manager.createNotificationChannel(hydrationChannel)
@@ -45,7 +50,7 @@ object NotificationHelper {
     }
 
     fun hasNotificationPermission(context: Context): Boolean {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        val runtimeGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             ContextCompat.checkSelfPermission(
                 context,
                 android.Manifest.permission.POST_NOTIFICATIONS
@@ -53,20 +58,22 @@ object NotificationHelper {
         } else {
             true
         }
+        return runtimeGranted && NotificationManagerCompat.from(context).areNotificationsEnabled()
     }
 
     @SuppressLint("MissingPermission")
-    fun sendHydrationReminder(context: Context, title: String, message: String) {
-        if (!hasNotificationPermission(context)) return
+    fun sendHydrationReminder(context: Context, title: String, message: String): Boolean {
+        if (!hasNotificationPermission(context)) return false
 
         createNotificationChannels(context)
 
         val openAppIntent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra("navigate_to", "hydration")
         }
         val openAppPendingIntent = PendingIntent.getActivity(
             context,
-            0,
+            HYDRATION_NOTIFICATION_ID,
             openAppIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
@@ -82,11 +89,12 @@ object NotificationHelper {
         )
 
         val notification = NotificationCompat.Builder(context, HYDRATION_CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(R.drawable.ic_stat_heathealth)
             .setContentTitle(title)
             .setContentText(message)
             .setStyle(NotificationCompat.BigTextStyle().bigText(message))
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setContentIntent(openAppPendingIntent)
             .setAutoCancel(true)
             .addAction(
@@ -98,36 +106,40 @@ object NotificationHelper {
 
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         manager.notify(HYDRATION_NOTIFICATION_ID, notification)
+        return true
     }
 
     @SuppressLint("MissingPermission")
-    fun sendHeatAlertNotification(context: Context, title: String, message: String) {
-        if (!hasNotificationPermission(context)) return
+    fun sendHeatAlertNotification(context: Context, title: String, message: String): Boolean {
+        if (!hasNotificationPermission(context)) return false
 
         createNotificationChannels(context)
 
         val openAppIntent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             putExtra("navigate_to", "alerts")
         }
         val openAppPendingIntent = PendingIntent.getActivity(
             context,
-            0,
+            HEAT_ALERT_NOTIFICATION_ID,
             openAppIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
         val notification = NotificationCompat.Builder(context, HEAT_ALERTS_CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.stat_sys_warning)
+            .setSmallIcon(R.drawable.ic_stat_heathealth)
             .setContentTitle(title)
             .setContentText(message)
             .setStyle(NotificationCompat.BigTextStyle().bigText(message))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setDefaults(NotificationCompat.DEFAULT_ALL)
+            .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)
             .setContentIntent(openAppPendingIntent)
             .setAutoCancel(true)
             .build()
 
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         manager.notify(HEAT_ALERT_NOTIFICATION_ID, notification)
+        return true
     }
 }

@@ -10,7 +10,6 @@ import com.heathealth.app.data.local.datastore.UserPreferencesRepository
 import com.heathealth.app.data.local.entity.AlertLogEntity
 import com.heathealth.app.data.model.DashboardUiState
 import com.heathealth.app.data.model.DataSource
-import com.heathealth.app.data.model.RiskLevel
 import com.heathealth.app.data.repository.HeatHealthRepository
 import com.heathealth.app.network.dto.UpcomingForecastItemDto
 import com.heathealth.app.util.NotificationHelper
@@ -74,6 +73,9 @@ class AlertsViewModel @JvmOverloads constructor(
     private val _isRefreshing = MutableStateFlow(false)
     val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
 
+    private val _feedbackMessage = MutableStateFlow<String?>(null)
+    val feedbackMessage: StateFlow<String?> = _feedbackMessage.asStateFlow()
+
     init {
         if (autoLoad) {
             loadAllData()
@@ -81,9 +83,9 @@ class AlertsViewModel @JvmOverloads constructor(
     }
 
     fun loadAllData(
-        latitude: Double = _alertsUiState.value.latitude,
-        longitude: Double = _alertsUiState.value.longitude,
-        label: String = _alertsUiState.value.locationLabel,
+        latitude: Double? = null,
+        longitude: Double? = null,
+        label: String? = null,
         isRefresh: Boolean = false
     ) {
         viewModelScope.launch {
@@ -94,14 +96,23 @@ class AlertsViewModel @JvmOverloads constructor(
                 _upcomingForecastState.value = _upcomingForecastState.value.copy(isLoading = true, errorMessage = null)
             }
 
+            val savedPrefs = try {
+                prefsRepo.userPreferencesFlow.first()
+            } catch (_: Exception) {
+                UserPreferences()
+            }
+
+            val targetLat = latitude ?: if (savedPrefs.lastLatitude != 0.0) savedPrefs.lastLatitude else _alertsUiState.value.latitude
+            val targetLng = longitude ?: if (savedPrefs.lastLongitude != 0.0) savedPrefs.lastLongitude else _alertsUiState.value.longitude
+            val targetLabel = label ?: savedPrefs.lastLocationLabel.ifBlank { _alertsUiState.value.locationLabel }
+
             // 1. Fetch current live risk data
-            val riskResult = repository.fetchHeatRiskData(latitude, longitude, label)
+            val riskResult = repository.fetchHeatRiskData(targetLat, targetLng, targetLabel)
             riskResult.fold(
                 onSuccess = { state ->
                     _alertsUiState.value = state.copy(
                         isLoading = false,
                         isRefreshing = false,
-                        dataSource = DataSource.LIVE,
                         errorMessage = null
                     )
                 },
@@ -115,8 +126,8 @@ class AlertsViewModel @JvmOverloads constructor(
                 }
             )
 
-            // 2. Fetch upcoming hourly forecast data
-            val forecastResult = repository.fetchUpcomingForecast(latitude, longitude, label)
+            // 2. Fetch upcoming hourly forecast data (with Open-Meteo direct fallback)
+            val forecastResult = repository.fetchUpcomingForecast(targetLat, targetLng, targetLabel)
             forecastResult.fold(
                 onSuccess = { res ->
                     _upcomingForecastState.value = UpcomingForecastUiState(
@@ -131,14 +142,14 @@ class AlertsViewModel @JvmOverloads constructor(
                     _upcomingForecastState.value = UpcomingForecastUiState(
                         isLoading = false,
                         isAvailable = false,
-                        locationLabel = label,
+                        locationLabel = targetLabel,
                         items = emptyList(),
                         errorMessage = err.localizedMessage ?: "Failed to retrieve upcoming forecast."
                     )
                 }
             )
 
-            // 3. Fetch alert history from Room DB + Backend API
+            // 3. Fetch merged alert history from Room DB + Backend API
             val historyResult = repository.fetchAlertHistory(limit = 20, offset = 0)
             historyResult.fold(
                 onSuccess = { logs ->
@@ -161,15 +172,18 @@ class AlertsViewModel @JvmOverloads constructor(
         viewModelScope.launch {
             prefsRepo.updateHeatAlertsEnabled(enabled)
             if (enabled) {
+                prefsRepo.updateNotificationsEnabled(true)
                 WorkManagerScheduler.scheduleHeatAlertChecks(context)
+                _feedbackMessage.value = "Smart heat alert monitoring enabled."
             } else {
                 WorkManagerScheduler.cancelHeatAlertChecks(context)
+                _feedbackMessage.value = "Smart heat alert monitoring paused."
             }
 
             repository.updateRemoteAlertPreferences(
                 com.heathealth.app.network.dto.AlertPreferencesDto(
                     heatAlertsEnabled = enabled,
-                    notificationsEnabled = userPreferences.value.notificationsEnabled,
+                    notificationsEnabled = if (enabled) true else userPreferences.value.notificationsEnabled,
                     alertThreshold = userPreferences.value.alertThreshold,
                     reminderFrequencyHours = userPreferences.value.reminderFrequencyHours
                 )
@@ -201,20 +215,26 @@ class AlertsViewModel @JvmOverloads constructor(
         viewModelScope.launch {
             repository.clearAlertHistory()
             _alertHistory.value = emptyList()
+            _feedbackMessage.value = "Alert history cleared."
         }
+    }
+
+    fun clearFeedbackMessage() {
+        _feedbackMessage.value = null
     }
 
     fun triggerLocalTestNotification(context: Context) {
         viewModelScope.launch {
-            val prefs = prefsRepo.userPreferencesFlow.first()
             val currentRisk = _alertsUiState.value.riskPrediction.level
-            val currentTemp = _alertsUiState.value.weatherData.feelsLikeCelsius ?: _alertsUiState.value.weatherData.temperatureCelsius ?: 32
+            val currentTemp = _alertsUiState.value.weatherData.feelsLikeCelsius
+                ?: _alertsUiState.value.weatherData.temperatureCelsius ?: 32
+            val location = _alertsUiState.value.locationLabel.ifBlank { "Campus" }
 
             val title = "${currentRisk.displayName} Heat Risk Advisory"
-            val message = "Current thermal risk is ${currentRisk.displayName} (${currentTemp}°C feels-like). Take shade and stay hydrated."
+            val message = "$location: Thermal risk is ${currentRisk.displayName} (${currentTemp}°C feels-like). Stick to shade and stay hydrated."
 
             if (NotificationHelper.hasNotificationPermission(context)) {
-                NotificationHelper.sendHeatAlertNotification(
+                val sent = NotificationHelper.sendHeatAlertNotification(
                     context = context,
                     title = title,
                     message = message
@@ -224,13 +244,21 @@ class AlertsViewModel @JvmOverloads constructor(
                     title = title,
                     description = message,
                     riskLevel = currentRisk.displayName,
-                    triggerSource = "User Triggered Test Alert",
+                    triggerSource = "User Triggered Sample Alert",
                     recommendations = _alertsUiState.value.recommendations.map { it.title }
                 )
 
                 logged.getOrNull()?.let { newAlert ->
                     _alertHistory.value = listOf(newAlert) + _alertHistory.value
                 }
+
+                _feedbackMessage.value = if (sent) {
+                    "Sample heat alert notification sent!"
+                } else {
+                    "Unable to post system notification — check Android notification settings."
+                }
+            } else {
+                _feedbackMessage.value = "Notification permission required — enable notifications to receive alerts."
             }
         }
     }
