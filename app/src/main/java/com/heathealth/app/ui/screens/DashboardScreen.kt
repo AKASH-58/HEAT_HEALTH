@@ -191,9 +191,9 @@ fun DashboardScreen(
 
             AnimatedContent(
                 targetState = when {
-                    uiState.isLoading && !uiState.isRefreshing -> "loading"
+                    uiState.isLoading || uiState.isRefreshing -> "loading"
                     uiState.dataSource == DataSource.UNAVAILABLE ||
-                        (uiState.errorMessage != null && !uiState.isRefreshing && uiState.dataSource == DataSource.DEMO && uiState.weatherData.isDemoData) -> "error"
+                        (uiState.errorMessage != null && uiState.dataSource == DataSource.DEMO && uiState.weatherData.isDemoData) -> "error"
                     else -> "content"
                 },
                 label = "dashboardContentTransition"

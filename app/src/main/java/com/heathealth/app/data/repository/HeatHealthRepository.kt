@@ -64,6 +64,12 @@ class HeatHealthRepository(
             return Result.failure(IllegalArgumentException("Received malformed JSON payload structure from server.", e))
         } catch (initialErr: Exception) {
             if (enableCandidateFailover) {
+                // High-Availability Direct Open-Meteo Fallback: Fast 200ms fetch
+                val directResult = fetchDirectOpenMeteoHeatRiskData(latitude, longitude, label)
+                if (directResult.isSuccess) {
+                    return directResult
+                }
+
                 for (candidateUrl in BackendApiConfig.getCandidateBaseUrls()) {
                     try {
                         val service = BackendApiConfig.createApiService(candidateUrl)
@@ -78,12 +84,6 @@ class HeatHealthRepository(
                     } catch (e: Exception) {
                         // ignore and try next candidate
                     }
-                }
-
-                // High-Availability Fallback 1: Fetch directly from Open-Meteo API on device
-                val directResult = fetchDirectOpenMeteoHeatRiskData(latitude, longitude, label)
-                if (directResult.isSuccess) {
-                    return directResult
                 }
 
                 // High-Availability Fallback 2: Retrieve latest Room DB saved log
