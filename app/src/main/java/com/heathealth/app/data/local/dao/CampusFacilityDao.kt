@@ -25,6 +25,9 @@ interface CampusFacilityDao {
     @Query("SELECT * FROM campus_facilities WHERE id = :id LIMIT 1")
     suspend fun getFacilityById(id: String): CampusFacilityEntity?
 
+    @Query("DELETE FROM campus_facilities WHERE id = :id")
+    suspend fun deleteFacilityById(id: String)
+
     @Query("DELETE FROM campus_facilities")
     suspend fun clearAllFacilities()
 }

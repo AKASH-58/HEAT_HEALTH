@@ -97,6 +97,8 @@ class BackendOfflineVerificationTest {
 
         override suspend fun editCampusFacility(facilityId: String, request: com.heathealth.app.network.dto.EditFacilityRequestDto): CampusFacilityDto = throw UnsupportedOperationException()
 
+        override suspend fun deleteCampusFacility(facilityId: String): Map<String, Any> = mapOf("status" to "success")
+
         override suspend fun getFacilityEditLogs(facilityId: String): com.heathealth.app.network.dto.FacilityEditLogsResponseDto = throw UnsupportedOperationException()
 
         override suspend fun restoreFacilityVersion(facilityId: String, logId: String): CampusFacilityDto = throw UnsupportedOperationException()

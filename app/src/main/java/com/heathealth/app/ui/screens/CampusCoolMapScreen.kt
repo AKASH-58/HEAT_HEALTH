@@ -661,6 +661,7 @@ fun CampusCoolMapScreen(
                 onEditFacilityClicked = { viewModel.openEditFacilityDialog() },
                 onReportProblemClicked = { viewModel.openReportStatusDialog() },
                 onViewHistoryClicked = { viewModel.openEditHistoryDialog(selectedFac.id) },
+                onDeleteFacilityClicked = { viewModel.deleteFacility(selectedFac.id) },
                 modifier = Modifier
                     .padding(horizontal = 20.dp)
                     .padding(bottom = 28.dp)

@@ -71,6 +71,11 @@ interface HeatHealthApiService {
         @Body request: EditFacilityRequestDto
     ): CampusFacilityDto
 
+    @retrofit2.http.DELETE("api/v1/campus-cool-map/facilities/{facility_id}")
+    suspend fun deleteCampusFacility(
+        @Path("facility_id") facilityId: String
+    ): Map<String, Any>
+
     @GET("api/v1/campus-cool-map/facilities/{facility_id}/history")
     suspend fun getFacilityEditLogs(
         @Path("facility_id") facilityId: String
