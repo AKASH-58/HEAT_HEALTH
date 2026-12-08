@@ -2,9 +2,11 @@ import os
 import time
 import json
 import logging
-from typing import Optional
-from fastapi import FastAPI, Query, HTTPException
+import asyncio
+from typing import Optional, Dict, Any
+from fastapi import FastAPI, Query, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
+from apscheduler.schedulers.asyncio import AsyncIOScheduler
 
 from app.schemas import (
     WeatherResponse,
@@ -35,6 +37,7 @@ from app.schemas import (
     DeviceTokenResponse
 )
 from app.weather_service import WeatherService
+from app.weather_storage import WeatherStorage
 from app.heat_risk_engine import BaselineHeatRiskEngine
 from app.ml_pipeline import MLPipeline, MLRiskPredictor
 
@@ -44,11 +47,54 @@ logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
 logger = logging.getLogger("heathealth-backend")
 
 weather_service = WeatherService(timeout_seconds=5.0)
+weather_storage = WeatherStorage()
+scheduler = AsyncIOScheduler()
+_scheduler_lock = asyncio.Lock()
+
+async def run_scheduled_weather_update():
+    """
+    Background job that executes every 5-10 minutes to update weather for all tracked locations.
+    Uses mutex lock to ensure single-instance execution across async tasks.
+    """
+    if _scheduler_lock.locked():
+        logger.info("Background weather update already in progress. Skipping duplicate run.")
+        return
+    async with _scheduler_lock:
+        logger.info("Executing background scheduled weather update for tracked locations...")
+        locations = weather_storage.get_tracked_locations()
+        for loc in locations:
+            lat = loc["latitude"]
+            lng = loc["longitude"]
+            lbl = loc.get("location_label", "")
+            try:
+                fresh_data = await weather_service.fetch_weather(lat, lng, bypass_cache=True)
+                weather_storage.save_weather_record(lat, lng, fresh_data)
+                logger.info(f"Background weather refresh SUCCESS for {lbl} ({lat:.3f}, {lng:.3f}): {fresh_data['temperature']}°C")
+            except Exception as e:
+                logger.warning(f"Background weather refresh FAILED for {lbl} ({lat:.3f}, {lng:.3f}): {e}")
+                weather_storage.mark_stale(lat, lng)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await weather_service.init_http_client()
+    try:
+        if not scheduler.running:
+            scheduler.add_job(
+                run_scheduled_weather_update,
+                'interval',
+                seconds=300,
+                id='weather_update_job',
+                replace_existing=True,
+                max_instances=1
+            )
+            scheduler.start()
+            logger.info("Background weather scheduler started (interval: 300s / 5 minutes)")
+            asyncio.create_task(run_scheduled_weather_update())
+    except Exception as e:
+        logger.warning(f"Background weather scheduler notice: {e}")
     yield
+    if scheduler.running:
+        scheduler.shutdown(wait=False)
     await weather_service.close_http_client()
 
 app = FastAPI(
@@ -68,8 +114,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-weather_service = WeatherService(timeout_seconds=5.0)
 
 # Load experimental ML predictor if trained
 if not os.path.exists(os.path.join(os.path.dirname(__file__), "app", "models", "heat_risk_model.joblib")):
@@ -124,31 +168,59 @@ async def post_predict(request: PredictRequest):
         is_demo_model=prediction["is_demo_model"]
     )
 
+async def get_or_sync_weather(latitude: float, longitude: float, label: Optional[str] = None) -> Dict[str, Any]:
+    weather_storage.register_location(latitude, longitude, label)
+    stored = weather_storage.get_weather(latitude, longitude)
+    if stored:
+        return stored
+    fresh = await weather_service.fetch_weather(latitude, longitude, bypass_cache=True)
+    weather_storage.save_weather_record(latitude, longitude, fresh)
+    return fresh
+
 @app.get("/api/v1/weather", response_model=WeatherResponse)
 async def get_weather(
+    response: Response,
     latitude: float = Query(..., ge=-90.0, le=90.0, description="Latitude from -90 to 90"),
     longitude: float = Query(..., ge=-180.0, le=180.0, description="Longitude from -180 to 180"),
     label: Optional[str] = Query(None, description="Optional location name")
 ):
     """
-    Retrieves validated current weather metrics from Open-Meteo for specified coordinates.
+    Retrieves validated background-updated weather metrics from backend storage for specified coordinates.
     """
-    raw_weather = await weather_service.fetch_weather(latitude, longitude)
+    response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate, max-age=0"
+    response.headers["Pragma"] = "no-cache"
+    response.headers["Expires"] = "0"
+
+    raw_weather = await get_or_sync_weather(latitude, longitude, label)
 
     location = LocationModel(
         latitude=latitude,
         longitude=longitude,
-        location_label=label
+        location_label=label or "Location"
     )
 
     weather = WeatherModel(
         temperature=raw_weather["temperature"],
         relative_humidity=raw_weather["relative_humidity"],
-        wind_speed=raw_weather["wind_speed"],
-        apparent_temperature=raw_weather["apparent_temperature"],
+        wind_speed=raw_weather.get("wind_speed"),
+        apparent_temperature=raw_weather.get("apparent_temperature"),
+        wind_direction=raw_weather.get("wind_direction"),
+        weather_condition=raw_weather.get("weather_condition"),
+        pressure=raw_weather.get("pressure"),
+        cloud_cover=raw_weather.get("cloud_cover"),
+        uv_index=raw_weather.get("uv_index"),
+        visibility=raw_weather.get("visibility"),
+        sunrise=raw_weather.get("sunrise"),
+        sunset=raw_weather.get("sunset"),
+        precipitation_probability=raw_weather.get("precipitation_probability"),
+        temp_min=raw_weather.get("temp_min"),
+        temp_max=raw_weather.get("temp_max"),
         timestamp=raw_weather["timestamp"],
-        source=raw_weather["source"],
-        is_forecast=raw_weather["is_forecast"]
+        source=raw_weather.get("source", "Open-Meteo API"),
+        is_forecast=raw_weather.get("is_forecast", False),
+        last_successful_update_timestamp=raw_weather.get("last_successful_update_timestamp"),
+        is_stale=raw_weather.get("is_stale", False),
+        data_freshness_seconds=int(time.time() - time.mktime(time.strptime(raw_weather["last_successful_update_timestamp"], "%Y-%m-%dT%H:%M:%SZ"))) if raw_weather.get("last_successful_update_timestamp") else 0
     )
 
     hourly = [HourlyWeatherModel(**h) for h in raw_weather.get("hourly_forecast", [])]
@@ -169,6 +241,7 @@ async def get_weather(
 
 @app.get("/api/v1/heat-risk", response_model=HeatRiskResponse)
 async def get_heat_risk(
+    response: Response,
     latitude: float = Query(..., ge=-90.0, le=90.0, description="Latitude from -90 to 90"),
     longitude: float = Query(..., ge=-180.0, le=180.0, description="Longitude from -180 to 180"),
     label: Optional[str] = Query(None, description="Optional location name"),
@@ -178,13 +251,17 @@ async def get_heat_risk(
     Retrieves live weather data and evaluates environmental heat-health risk.
     Defaults to the documented Baseline Rule Engine.
     """
-    raw_weather = await weather_service.fetch_weather(latitude, longitude)
+    response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate, max-age=0"
+    response.headers["Pragma"] = "no-cache"
+    response.headers["Expires"] = "0"
+
+    raw_weather = await get_or_sync_weather(latitude, longitude, label)
 
     assessment = ml_predictor.predict(
         temperature=raw_weather["temperature"],
         relative_humidity=raw_weather["relative_humidity"],
-        wind_speed=raw_weather["wind_speed"],
-        apparent_temperature=raw_weather["apparent_temperature"],
+        wind_speed=raw_weather.get("wind_speed"),
+        apparent_temperature=raw_weather.get("apparent_temperature"),
         use_ml=use_ml
     )
 
@@ -197,11 +274,25 @@ async def get_heat_risk(
     weather = WeatherModel(
         temperature=raw_weather["temperature"],
         relative_humidity=raw_weather["relative_humidity"],
-        wind_speed=raw_weather["wind_speed"],
-        apparent_temperature=raw_weather["apparent_temperature"],
+        wind_speed=raw_weather.get("wind_speed"),
+        apparent_temperature=raw_weather.get("apparent_temperature"),
+        wind_direction=raw_weather.get("wind_direction"),
+        weather_condition=raw_weather.get("weather_condition"),
+        pressure=raw_weather.get("pressure"),
+        cloud_cover=raw_weather.get("cloud_cover"),
+        uv_index=raw_weather.get("uv_index"),
+        visibility=raw_weather.get("visibility"),
+        sunrise=raw_weather.get("sunrise"),
+        sunset=raw_weather.get("sunset"),
+        precipitation_probability=raw_weather.get("precipitation_probability"),
+        temp_min=raw_weather.get("temp_min"),
+        temp_max=raw_weather.get("temp_max"),
         timestamp=raw_weather["timestamp"],
-        source=raw_weather["source"],
-        is_forecast=raw_weather["is_forecast"]
+        source=raw_weather.get("source", "Open-Meteo API"),
+        is_forecast=raw_weather.get("is_forecast", False),
+        last_successful_update_timestamp=raw_weather.get("last_successful_update_timestamp"),
+        is_stale=raw_weather.get("is_stale", False),
+        data_freshness_seconds=int(time.time() - time.mktime(time.strptime(raw_weather["last_successful_update_timestamp"], "%Y-%m-%dT%H:%M:%SZ"))) if raw_weather.get("last_successful_update_timestamp") else 0
     )
 
     hourly = [HourlyWeatherModel(**h) for h in raw_weather.get("hourly_forecast", [])]
@@ -222,7 +313,7 @@ async def get_heat_risk(
         rules_version=assessment["rules_version"],
         model_version=assessment.get("model_version"),
         prediction_timestamp=now_iso,
-        data_quality="Live observation from " + raw_weather["source"]
+        data_quality="Background Scheduled Observation from " + raw_weather.get("source", "Open-Meteo API")
     )
 
     return HeatRiskResponse(
@@ -234,6 +325,7 @@ async def get_heat_risk(
         recommendations=recommendations,
         metadata=metadata
     )
+
 
 # Shared Verified Directory Stores for Multi-College Collaborative Campus Mapping
 TODAY_DATE = time.strftime("%Y-%m-%d", time.gmtime())

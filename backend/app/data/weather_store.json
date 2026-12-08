@@ -1,0 +1,463 @@
+{
+  "tracked_locations": {
+    "13.020,77.566": {
+      "latitude": 13.0197,
+      "longitude": 77.5662,
+      "location_label": "IISc Campus"
+    },
+    "12.924,77.499": {
+      "latitude": 12.9237,
+      "longitude": 77.4987,
+      "location_label": "RVCE Campus"
+    },
+    "12.941,77.566": {
+      "latitude": 12.941,
+      "longitude": 77.5655,
+      "location_label": "BMSCE Campus"
+    },
+    "12.934,77.534": {
+      "latitude": 12.9344,
+      "longitude": 77.5345,
+      "location_label": "PES University"
+    },
+    "13.031,77.565": {
+      "latitude": 13.0308,
+      "longitude": 77.5648,
+      "location_label": "Ramaiah IT"
+    },
+    "12.901,77.519": {
+      "latitude": 12.9007,
+      "longitude": 77.5186,
+      "location_label": "RNSIT Campus"
+    },
+    "28.614,77.209": {
+      "latitude": 28.6139,
+      "longitude": 77.209,
+      "location_label": "New Delhi"
+    },
+    "19.076,72.878": {
+      "latitude": 19.076,
+      "longitude": 72.8777,
+      "location_label": "IIT Bombay"
+    },
+    "13.007,80.237": {
+      "latitude": 13.0067,
+      "longitude": 80.2372,
+      "location_label": "IIT Madras"
+    },
+    "22.499,88.371": {
+      "latitude": 22.4989,
+      "longitude": 88.3713,
+      "location_label": "Jadavpur University"
+    },
+    "12.972,77.595": {
+      "latitude": 12.9716,
+      "longitude": 77.5946,
+      "location_label": "Bengaluru"
+    },
+    "12.991,77.488": {
+      "latitude": 12.9909836,
+      "longitude": 77.4880783,
+      "location_label": "Sunkadakatte, Bengaluru"
+    }
+  },
+  "weather_records": {
+    "12.972,77.595": {
+      "latitude": 12.9909836,
+      "longitude": 77.4880783,
+      "temperature": 35.0,
+      "relative_humidity": 60.0,
+      "wind_speed": 10.0,
+      "apparent_temperature": 38.0,
+      "timestamp": "2025-05-15T12:00:00Z",
+      "source": "Mocked Test Provider",
+      "is_forecast": false,
+      "hourly_forecast": [
+        {
+          "time": "12:00",
+          "temperature": 35.0,
+          "relative_humidity": 60.0,
+          "apparent_temperature": 38.0,
+          "wind_speed": 10.0,
+          "heat_risk_level": "High",
+          "heat_index_score": 38.0
+        },
+        {
+          "time": "13:00",
+          "temperature": 36.0,
+          "relative_humidity": 58.0,
+          "apparent_temperature": 40.0,
+          "wind_speed": 11.0,
+          "heat_risk_level": "High",
+          "heat_index_score": 40.0
+        }
+      ],
+      "last_successful_update_timestamp": "2026-12-08T11:52:55Z",
+      "is_stale": false
+    },
+    "13.020,77.566": {
+      "latitude": 12.9909836,
+      "longitude": 77.4880783,
+      "temperature": 35.0,
+      "relative_humidity": 60.0,
+      "wind_speed": 10.0,
+      "apparent_temperature": 38.0,
+      "timestamp": "2025-05-15T12:00:00Z",
+      "source": "Mocked Test Provider",
+      "is_forecast": false,
+      "hourly_forecast": [
+        {
+          "time": "12:00",
+          "temperature": 35.0,
+          "relative_humidity": 60.0,
+          "apparent_temperature": 38.0,
+          "wind_speed": 10.0,
+          "heat_risk_level": "High",
+          "heat_index_score": 38.0
+        },
+        {
+          "time": "13:00",
+          "temperature": 36.0,
+          "relative_humidity": 58.0,
+          "apparent_temperature": 40.0,
+          "wind_speed": 11.0,
+          "heat_risk_level": "High",
+          "heat_index_score": 40.0
+        }
+      ],
+      "last_successful_update_timestamp": "2026-12-08T11:52:55Z",
+      "is_stale": false
+    },
+    "12.924,77.499": {
+      "latitude": 12.9909836,
+      "longitude": 77.4880783,
+      "temperature": 35.0,
+      "relative_humidity": 60.0,
+      "wind_speed": 10.0,
+      "apparent_temperature": 38.0,
+      "timestamp": "2025-05-15T12:00:00Z",
+      "source": "Mocked Test Provider",
+      "is_forecast": false,
+      "hourly_forecast": [
+        {
+          "time": "12:00",
+          "temperature": 35.0,
+          "relative_humidity": 60.0,
+          "apparent_temperature": 38.0,
+          "wind_speed": 10.0,
+          "heat_risk_level": "High",
+          "heat_index_score": 38.0
+        },
+        {
+          "time": "13:00",
+          "temperature": 36.0,
+          "relative_humidity": 58.0,
+          "apparent_temperature": 40.0,
+          "wind_speed": 11.0,
+          "heat_risk_level": "High",
+          "heat_index_score": 40.0
+        }
+      ],
+      "last_successful_update_timestamp": "2026-12-08T11:52:55Z",
+      "is_stale": false
+    },
+    "12.941,77.566": {
+      "latitude": 12.9909836,
+      "longitude": 77.4880783,
+      "temperature": 35.0,
+      "relative_humidity": 60.0,
+      "wind_speed": 10.0,
+      "apparent_temperature": 38.0,
+      "timestamp": "2025-05-15T12:00:00Z",
+      "source": "Mocked Test Provider",
+      "is_forecast": false,
+      "hourly_forecast": [
+        {
+          "time": "12:00",
+          "temperature": 35.0,
+          "relative_humidity": 60.0,
+          "apparent_temperature": 38.0,
+          "wind_speed": 10.0,
+          "heat_risk_level": "High",
+          "heat_index_score": 38.0
+        },
+        {
+          "time": "13:00",
+          "temperature": 36.0,
+          "relative_humidity": 58.0,
+          "apparent_temperature": 40.0,
+          "wind_speed": 11.0,
+          "heat_risk_level": "High",
+          "heat_index_score": 40.0
+        }
+      ],
+      "last_successful_update_timestamp": "2026-12-08T11:52:55Z",
+      "is_stale": false
+    },
+    "12.934,77.534": {
+      "latitude": 12.9909836,
+      "longitude": 77.4880783,
+      "temperature": 35.0,
+      "relative_humidity": 60.0,
+      "wind_speed": 10.0,
+      "apparent_temperature": 38.0,
+      "timestamp": "2025-05-15T12:00:00Z",
+      "source": "Mocked Test Provider",
+      "is_forecast": false,
+      "hourly_forecast": [
+        {
+          "time": "12:00",
+          "temperature": 35.0,
+          "relative_humidity": 60.0,
+          "apparent_temperature": 38.0,
+          "wind_speed": 10.0,
+          "heat_risk_level": "High",
+          "heat_index_score": 38.0
+        },
+        {
+          "time": "13:00",
+          "temperature": 36.0,
+          "relative_humidity": 58.0,
+          "apparent_temperature": 40.0,
+          "wind_speed": 11.0,
+          "heat_risk_level": "High",
+          "heat_index_score": 40.0
+        }
+      ],
+      "last_successful_update_timestamp": "2026-12-08T11:52:55Z",
+      "is_stale": false
+    },
+    "13.031,77.565": {
+      "latitude": 12.9909836,
+      "longitude": 77.4880783,
+      "temperature": 35.0,
+      "relative_humidity": 60.0,
+      "wind_speed": 10.0,
+      "apparent_temperature": 38.0,
+      "timestamp": "2025-05-15T12:00:00Z",
+      "source": "Mocked Test Provider",
+      "is_forecast": false,
+      "hourly_forecast": [
+        {
+          "time": "12:00",
+          "temperature": 35.0,
+          "relative_humidity": 60.0,
+          "apparent_temperature": 38.0,
+          "wind_speed": 10.0,
+          "heat_risk_level": "High",
+          "heat_index_score": 38.0
+        },
+        {
+          "time": "13:00",
+          "temperature": 36.0,
+          "relative_humidity": 58.0,
+          "apparent_temperature": 40.0,
+          "wind_speed": 11.0,
+          "heat_risk_level": "High",
+          "heat_index_score": 40.0
+        }
+      ],
+      "last_successful_update_timestamp": "2026-12-08T11:52:55Z",
+      "is_stale": false
+    },
+    "12.901,77.519": {
+      "latitude": 12.9909836,
+      "longitude": 77.4880783,
+      "temperature": 35.0,
+      "relative_humidity": 60.0,
+      "wind_speed": 10.0,
+      "apparent_temperature": 38.0,
+      "timestamp": "2025-05-15T12:00:00Z",
+      "source": "Mocked Test Provider",
+      "is_forecast": false,
+      "hourly_forecast": [
+        {
+          "time": "12:00",
+          "temperature": 35.0,
+          "relative_humidity": 60.0,
+          "apparent_temperature": 38.0,
+          "wind_speed": 10.0,
+          "heat_risk_level": "High",
+          "heat_index_score": 38.0
+        },
+        {
+          "time": "13:00",
+          "temperature": 36.0,
+          "relative_humidity": 58.0,
+          "apparent_temperature": 40.0,
+          "wind_speed": 11.0,
+          "heat_risk_level": "High",
+          "heat_index_score": 40.0
+        }
+      ],
+      "last_successful_update_timestamp": "2026-12-08T11:52:55Z",
+      "is_stale": false
+    },
+    "28.614,77.209": {
+      "latitude": 12.9909836,
+      "longitude": 77.4880783,
+      "temperature": 35.0,
+      "relative_humidity": 60.0,
+      "wind_speed": 10.0,
+      "apparent_temperature": 38.0,
+      "timestamp": "2025-05-15T12:00:00Z",
+      "source": "Mocked Test Provider",
+      "is_forecast": false,
+      "hourly_forecast": [
+        {
+          "time": "12:00",
+          "temperature": 35.0,
+          "relative_humidity": 60.0,
+          "apparent_temperature": 38.0,
+          "wind_speed": 10.0,
+          "heat_risk_level": "High",
+          "heat_index_score": 38.0
+        },
+        {
+          "time": "13:00",
+          "temperature": 36.0,
+          "relative_humidity": 58.0,
+          "apparent_temperature": 40.0,
+          "wind_speed": 11.0,
+          "heat_risk_level": "High",
+          "heat_index_score": 40.0
+        }
+      ],
+      "last_successful_update_timestamp": "2026-12-08T11:52:55Z",
+      "is_stale": false
+    },
+    "19.076,72.878": {
+      "latitude": 12.9909836,
+      "longitude": 77.4880783,
+      "temperature": 35.0,
+      "relative_humidity": 60.0,
+      "wind_speed": 10.0,
+      "apparent_temperature": 38.0,
+      "timestamp": "2025-05-15T12:00:00Z",
+      "source": "Mocked Test Provider",
+      "is_forecast": false,
+      "hourly_forecast": [
+        {
+          "time": "12:00",
+          "temperature": 35.0,
+          "relative_humidity": 60.0,
+          "apparent_temperature": 38.0,
+          "wind_speed": 10.0,
+          "heat_risk_level": "High",
+          "heat_index_score": 38.0
+        },
+        {
+          "time": "13:00",
+          "temperature": 36.0,
+          "relative_humidity": 58.0,
+          "apparent_temperature": 40.0,
+          "wind_speed": 11.0,
+          "heat_risk_level": "High",
+          "heat_index_score": 40.0
+        }
+      ],
+      "last_successful_update_timestamp": "2026-12-08T11:52:55Z",
+      "is_stale": false
+    },
+    "13.007,80.237": {
+      "latitude": 12.9909836,
+      "longitude": 77.4880783,
+      "temperature": 35.0,
+      "relative_humidity": 60.0,
+      "wind_speed": 10.0,
+      "apparent_temperature": 38.0,
+      "timestamp": "2025-05-15T12:00:00Z",
+      "source": "Mocked Test Provider",
+      "is_forecast": false,
+      "hourly_forecast": [
+        {
+          "time": "12:00",
+          "temperature": 35.0,
+          "relative_humidity": 60.0,
+          "apparent_temperature": 38.0,
+          "wind_speed": 10.0,
+          "heat_risk_level": "High",
+          "heat_index_score": 38.0
+        },
+        {
+          "time": "13:00",
+          "temperature": 36.0,
+          "relative_humidity": 58.0,
+          "apparent_temperature": 40.0,
+          "wind_speed": 11.0,
+          "heat_risk_level": "High",
+          "heat_index_score": 40.0
+        }
+      ],
+      "last_successful_update_timestamp": "2026-12-08T11:52:55Z",
+      "is_stale": false
+    },
+    "22.499,88.371": {
+      "latitude": 12.9909836,
+      "longitude": 77.4880783,
+      "temperature": 35.0,
+      "relative_humidity": 60.0,
+      "wind_speed": 10.0,
+      "apparent_temperature": 38.0,
+      "timestamp": "2025-05-15T12:00:00Z",
+      "source": "Mocked Test Provider",
+      "is_forecast": false,
+      "hourly_forecast": [
+        {
+          "time": "12:00",
+          "temperature": 35.0,
+          "relative_humidity": 60.0,
+          "apparent_temperature": 38.0,
+          "wind_speed": 10.0,
+          "heat_risk_level": "High",
+          "heat_index_score": 38.0
+        },
+        {
+          "time": "13:00",
+          "temperature": 36.0,
+          "relative_humidity": 58.0,
+          "apparent_temperature": 40.0,
+          "wind_speed": 11.0,
+          "heat_risk_level": "High",
+          "heat_index_score": 40.0
+        }
+      ],
+      "last_successful_update_timestamp": "2026-12-08T11:52:55Z",
+      "is_stale": false
+    },
+    "12.991,77.488": {
+      "latitude": 12.9909836,
+      "longitude": 77.4880783,
+      "temperature": 35.0,
+      "relative_humidity": 60.0,
+      "wind_speed": 10.0,
+      "apparent_temperature": 38.0,
+      "timestamp": "2025-05-15T12:00:00Z",
+      "source": "Mocked Test Provider",
+      "is_forecast": false,
+      "hourly_forecast": [
+        {
+          "time": "12:00",
+          "temperature": 35.0,
+          "relative_humidity": 60.0,
+          "apparent_temperature": 38.0,
+          "wind_speed": 10.0,
+          "heat_risk_level": "High",
+          "heat_index_score": 38.0
+        },
+        {
+          "time": "13:00",
+          "temperature": 36.0,
+          "relative_humidity": 58.0,
+          "apparent_temperature": 40.0,
+          "wind_speed": 11.0,
+          "heat_risk_level": "High",
+          "heat_index_score": 40.0
+        }
+      ],
+      "last_successful_update_timestamp": "2026-12-08T11:52:55Z",
+      "is_stale": false
+    }
+  },
+  "last_saved": "2026-12-08T11:52:55Z"
+}

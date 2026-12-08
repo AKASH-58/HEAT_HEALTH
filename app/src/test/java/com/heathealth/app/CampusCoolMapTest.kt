@@ -151,6 +151,9 @@ class CampusCoolMapTest {
             }
             override suspend fun addCampusFacility(request: AddFacilityRequestDto): CampusFacilityDto = throw UnsupportedOperationException()
             override suspend fun updateFacilityStatus(facilityId: String, request: ReportStatusRequestDto): CampusFacilityDto = throw UnsupportedOperationException()
+            override suspend fun editCampusFacility(facilityId: String, request: com.heathealth.app.network.dto.EditFacilityRequestDto): CampusFacilityDto = throw UnsupportedOperationException()
+            override suspend fun getFacilityEditLogs(facilityId: String): com.heathealth.app.network.dto.FacilityEditLogsResponseDto = throw UnsupportedOperationException()
+            override suspend fun restoreFacilityVersion(facilityId: String, logId: String): CampusFacilityDto = throw UnsupportedOperationException()
             override suspend fun getAlertHistory(limit: Int, offset: Int): com.heathealth.app.network.dto.AlertHistoryResponseDto = com.heathealth.app.network.dto.AlertHistoryResponseDto()
             override suspend fun createAlertHistory(request: com.heathealth.app.network.dto.CreateAlertRequestDto): com.heathealth.app.network.dto.AlertLogDto = throw UnsupportedOperationException()
             override suspend fun clearAlertHistory(): Map<String, Any> = emptyMap()

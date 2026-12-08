@@ -9,6 +9,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -25,6 +26,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.HealthAndSafety
@@ -51,8 +53,8 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
@@ -69,9 +71,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.heathealth.app.R
@@ -104,6 +108,7 @@ fun SafetyScreen(
 
     var selectedTabIndex by remember { mutableIntStateOf(0) }
     val tabs = listOf(
+        "Overview",
         stringResource(R.string.tab_safety_guidance),
         stringResource(R.string.tab_daily_checklist),
         stringResource(R.string.tab_first_aid),
@@ -162,12 +167,16 @@ fun SafetyScreen(
                                 text = stringResource(R.string.student_heat_safety_center),
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold,
-                                color = TextPrimary
+                                color = TextPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = stringResource(R.string.student_heat_safety_center_sub),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = TextSecondary
+                                color = TextSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -213,7 +222,8 @@ fun SafetyScreen(
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = if (selectedTabIndex == index) FontWeight.Bold else FontWeight.Medium,
                                     color = if (selectedTabIndex == index) DarkTeal else TextSecondary,
-                                    modifier = Modifier.padding(vertical = 4.dp)
+                                    modifier = Modifier.padding(vertical = 4.dp),
+                                    maxLines = 1
                                 )
                             }
                         )
@@ -231,21 +241,28 @@ fun SafetyScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             when (selectedTabIndex) {
-                0 -> SafetyGuidanceTabContent(
+                0 -> SafetyOverviewTabContent(
+                    completedChecklistCount = checklistItems.count { it.isCompleted },
+                    totalChecklistCount = checklistItems.size,
+                    riskLevel = uiState.guidance.riskLevel,
+                    campusPhoneConfigured = emergencyContacts.campusHealthPhone.isNotEmpty(),
+                    onSelectTab = { selectedTabIndex = it }
+                )
+                1 -> SafetyGuidanceTabContent(
                     uiState = uiState,
                     onSelectProfile = { viewModel.selectProfile(it) }
                 )
-                1 -> DailyChecklistTabContent(
+                2 -> DailyChecklistTabContent(
                     items = checklistItems,
                     onToggleItem = { id, done -> viewModel.toggleChecklistItem(id, done) }
                 )
-                2 -> FirstAidTabContent(
+                3 -> FirstAidTabContent(
                     onTriggerEmergencyCall = { name, phone ->
                         callConfirmName = name
                         callConfirmNumber = phone
                     }
                 )
-                3 -> EmergencyContactsTabContent(
+                4 -> EmergencyContactsTabContent(
                     contacts = emergencyContacts,
                     isEditing = isEditingContacts,
                     editCampusName = editCampusName,
@@ -337,6 +354,188 @@ fun SafetyScreen(
     }
 }
 
+@Composable
+private fun SafetyOverviewTabContent(
+    completedChecklistCount: Int,
+    totalChecklistCount: Int,
+    riskLevel: RiskLevel,
+    campusPhoneConfigured: Boolean,
+    onSelectTab: (Int) -> Unit
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Text(
+            text = "Student Health & Safety Features",
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = TextPrimary
+        )
+
+        // Sub-Screen 1 Card: Safety Guidance & Precautions
+        SafetyFeatureSummaryCard(
+            title = "Safety Guidance & Precautions",
+            subtitle = "Personalized Protocols",
+            description = "Contextual heat precautions tailored for student activity (commutes, sports, outdoor classes).",
+            statusBadge = "Active Guidance",
+            statusColor = DarkTeal,
+            icon = Icons.Default.HealthAndSafety,
+            onClick = { onSelectTab(1) }
+        )
+
+        // Sub-Screen 2 Card: Daily Safety Checklist
+        SafetyFeatureSummaryCard(
+            title = "Daily Safety Checklist",
+            subtitle = "Daily Health Actions",
+            description = "Track essential daily precautions including hydration, sunscreen, and shaded breaks.",
+            statusBadge = "$completedChecklistCount of $totalChecklistCount Completed",
+            statusColor = HeatGreen,
+            icon = Icons.Default.ListAlt,
+            onClick = { onSelectTab(2) }
+        )
+
+        // Sub-Screen 3 Card: Heat Illness First Aid
+        SafetyFeatureSummaryCard(
+            title = "Heat Illness First Aid Guide",
+            subtitle = "Emergency Medical Protocols",
+            description = "Immediate first-aid instructions for heat exhaustion and heatstroke medical emergencies.",
+            statusBadge = "Emergency Protocols",
+            statusColor = HeatAmber,
+            icon = Icons.Default.MedicalServices,
+            onClick = { onSelectTab(3) }
+        )
+
+        // Sub-Screen 4 Card: Emergency Contacts & Hotlines
+        SafetyFeatureSummaryCard(
+            title = "Emergency Contacts & Hotlines",
+            subtitle = "Instant Support Dialer",
+            description = "Quick dialer access to campus medical center, trusted contacts, and national 112 helpline.",
+            statusBadge = if (campusPhoneConfigured) "Configured" else "Setup Required",
+            statusColor = if (campusPhoneConfigured) DarkTeal else HeatOrange,
+            icon = Icons.Default.Phone,
+            onClick = { onSelectTab(4) }
+        )
+    }
+}
+
+@Composable
+private fun SafetyFeatureSummaryCard(
+    title: String,
+    subtitle: String,
+    description: String,
+    statusBadge: String,
+    statusColor: Color,
+    icon: ImageVector,
+    onClick: () -> Unit
+) {
+    Card(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, BorderLight, RoundedCornerShape(24.dp)),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.weight(1f).padding(end = 8.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(CircleShape)
+                            .background(PaleAqua),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            tint = DarkTeal,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+
+                    Column {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = TextPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = subtitle,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = TextSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(statusColor.copy(alpha = 0.12f))
+                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                ) {
+                    Text(
+                        text = statusBadge,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = statusColor,
+                        maxLines = 1
+                    )
+                }
+            }
+
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodyMedium,
+                color = TextSecondary
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = "Open Feature",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = DarkTeal
+                    )
+                    Icon(
+                        imageVector = Icons.Default.ArrowForward,
+                        contentDescription = null,
+                        tint = DarkTeal,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SafetyGuidanceTabContent(
@@ -373,7 +572,8 @@ private fun SafetyGuidanceTabContent(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.weight(1f).padding(end = 8.dp)
                 ) {
                     Icon(
                         imageVector = if (uiState.isLiveRiskAvailable) Icons.Default.Warning else Icons.Default.Info,
@@ -389,7 +589,9 @@ private fun SafetyGuidanceTabContent(
                         },
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
-                        color = TextPrimary
+                        color = TextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 
@@ -403,7 +605,8 @@ private fun SafetyGuidanceTabContent(
                         text = if (uiState.isLiveRiskAvailable) "Active Guidance" else "Safety Protocols",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = SurfaceWhite
+                        color = SurfaceWhite,
+                        maxLines = 1
                     )
                 }
             }
@@ -533,7 +736,8 @@ private fun DailyChecklistTabContent(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.weight(1f).padding(end = 8.dp)
                 ) {
                     Box(
                         modifier = Modifier.size(36.dp).clip(CircleShape).background(PaleAqua),
@@ -541,14 +745,22 @@ private fun DailyChecklistTabContent(
                     ) {
                         Icon(imageVector = Icons.Default.ListAlt, contentDescription = null, tint = DarkTeal, modifier = Modifier.size(20.dp))
                     }
-                    Text(text = "Today's Safety Actions", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = TextPrimary)
+                    Text(
+                        text = "Today's Safety Actions",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = TextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
 
                 Text(
                     text = "$completedCount of $totalCount completed",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    color = DarkTeal
+                    color = DarkTeal,
+                    maxLines = 1
                 )
             }
 

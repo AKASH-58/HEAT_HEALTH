@@ -4,16 +4,14 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-
-import androidx.datastore.preferences.core.longPreferencesKey
-
-import androidx.datastore.preferences.core.doublePreferencesKey
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "user_preferences")
 
@@ -27,6 +25,7 @@ data class UserPreferences(
     val lastAlertedTimestamp: Long = 0L,
     val selectedCollegeId: String = "col_iisc",
     val selectedLanguage: String = "en",
+    val selectedMapType: String = "DEFAULT",
     val lastLatitude: Double = 0.0,
     val lastLongitude: Double = 0.0,
     val lastLocationLabel: String = ""
@@ -44,6 +43,7 @@ open class UserPreferencesRepository(private val context: Context?) {
         val LAST_ALERTED_TIMESTAMP = longPreferencesKey("last_alerted_timestamp")
         val SELECTED_COLLEGE_ID = stringPreferencesKey("selected_college_id")
         val SELECTED_LANGUAGE = stringPreferencesKey("selected_language")
+        val SELECTED_MAP_TYPE = stringPreferencesKey("selected_map_type")
         val LAST_LATITUDE = doublePreferencesKey("last_latitude")
         val LAST_LONGITUDE = doublePreferencesKey("last_longitude")
         val LAST_LOCATION_LABEL = stringPreferencesKey("last_location_label")
@@ -59,6 +59,7 @@ open class UserPreferencesRepository(private val context: Context?) {
         val lastTimestamp = preferences[PreferencesKeys.LAST_ALERTED_TIMESTAMP] ?: 0L
         val collegeId = preferences[PreferencesKeys.SELECTED_COLLEGE_ID] ?: "col_iisc"
         val language = preferences[PreferencesKeys.SELECTED_LANGUAGE] ?: "en"
+        val mapType = preferences[PreferencesKeys.SELECTED_MAP_TYPE] ?: "DEFAULT"
         val lat = preferences[PreferencesKeys.LAST_LATITUDE] ?: 0.0
         val lng = preferences[PreferencesKeys.LAST_LONGITUDE] ?: 0.0
         val label = preferences[PreferencesKeys.LAST_LOCATION_LABEL] ?: ""
@@ -73,11 +74,18 @@ open class UserPreferencesRepository(private val context: Context?) {
             lastAlertedTimestamp = lastTimestamp,
             selectedCollegeId = collegeId,
             selectedLanguage = language,
+            selectedMapType = mapType,
             lastLatitude = lat,
             lastLongitude = lng,
             lastLocationLabel = label
         )
     } ?: kotlinx.coroutines.flow.flowOf(UserPreferences())
+
+    open suspend fun updateSelectedMapType(mapType: String) {
+        context?.dataStore?.edit { preferences ->
+            preferences[PreferencesKeys.SELECTED_MAP_TYPE] = mapType
+        }
+    }
 
     open suspend fun updateLocation(latitude: Double, longitude: Double, label: String) {
         context?.dataStore?.edit { preferences ->

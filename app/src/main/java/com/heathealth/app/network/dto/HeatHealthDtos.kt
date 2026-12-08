@@ -15,12 +15,21 @@ data class WeatherDto(
     @SerializedName("apparent_temperature") val apparentTemperature: Double? = null,
     @SerializedName("wind_direction") val windDirection: String? = null,
     @SerializedName("weather_condition") val weatherCondition: String? = null,
+    @SerializedName("pressure") val pressure: Double? = null,
+    @SerializedName("cloud_cover") val cloudCover: Double? = null,
+    @SerializedName("uv_index") val uvIndex: Double? = null,
+    @SerializedName("visibility") val visibility: Double? = null,
+    @SerializedName("sunrise") val sunrise: String? = null,
+    @SerializedName("sunset") val sunset: String? = null,
     @SerializedName("precipitation_probability") val precipitationProbability: Int? = null,
     @SerializedName("temp_min") val tempMin: Double? = null,
     @SerializedName("temp_max") val tempMax: Double? = null,
     @SerializedName("timestamp") val timestamp: String,
     @SerializedName("source") val source: String,
-    @SerializedName("is_forecast") val isForecast: Boolean = false
+    @SerializedName("is_forecast") val isForecast: Boolean = false,
+    @SerializedName("last_successful_update_timestamp") val lastSuccessfulUpdateTimestamp: String? = null,
+    @SerializedName("is_stale") val isStale: Boolean = false,
+    @SerializedName("data_freshness_seconds") val dataFreshnessSeconds: Int? = 0
 )
 
 data class HourlyWeatherDto(
@@ -112,14 +121,21 @@ data class CampusFacilityDto(
     @SerializedName("name") val name: String,
     @SerializedName("category") val category: String,
     @SerializedName("description") val description: String,
+    @SerializedName("building_name") val buildingName: String = "Main Academic Block",
+    @SerializedName("block_wing") val blockWing: String? = null,
+    @SerializedName("floor_number") val floorNumber: String = "Ground Floor",
+    @SerializedName("room_number") val roomNumber: String? = null,
+    @SerializedName("nearby_landmark") val nearbyLandmark: String? = null,
+    @SerializedName("detailed_directions") val detailedDirections: String? = null,
     @SerializedName("latitude") val latitude: Double? = null,
     @SerializedName("longitude") val longitude: Double? = null,
-    @SerializedName("building_location") val buildingLocation: String,
+    @SerializedName("building_location") val buildingLocation: String = "",
     @SerializedName("opening_hours") val openingHours: String? = null,
     @SerializedName("accessibility_info") val accessibilityInfo: String? = null,
     @SerializedName("status") val status: String = "Operational",
     @SerializedName("is_verified") val isVerified: Boolean = true,
-    @SerializedName("last_verified_timestamp") val lastVerifiedTimestamp: String,
+    @SerializedName("verification_status") val verificationStatus: String = "VERIFIED",
+    @SerializedName("last_verified_timestamp") val lastVerifiedTimestamp: String = "",
     @SerializedName("created_by") val createdBy: String = "Campus Member",
     @SerializedName("updated_by") val updatedBy: String = "Campus Member",
     @SerializedName("updated_timestamp") val updatedTimestamp: String = "",
@@ -137,9 +153,15 @@ data class AddFacilityRequestDto(
     @SerializedName("name") val name: String,
     @SerializedName("category") val category: String,
     @SerializedName("description") val description: String,
+    @SerializedName("building_name") val buildingName: String = "Main Academic Block",
+    @SerializedName("block_wing") val blockWing: String? = null,
+    @SerializedName("floor_number") val floorNumber: String = "Ground Floor",
+    @SerializedName("room_number") val roomNumber: String? = null,
+    @SerializedName("nearby_landmark") val nearbyLandmark: String? = null,
+    @SerializedName("detailed_directions") val detailedDirections: String? = null,
     @SerializedName("latitude") val latitude: Double? = null,
     @SerializedName("longitude") val longitude: Double? = null,
-    @SerializedName("building_location") val buildingLocation: String,
+    @SerializedName("building_location") val buildingLocation: String = "",
     @SerializedName("opening_hours") val openingHours: String? = null,
     @SerializedName("accessibility_info") val accessibilityInfo: String? = null,
     @SerializedName("contact_info") val contactInfo: String? = null
@@ -150,6 +172,45 @@ data class ReportStatusRequestDto(
     @SerializedName("status") val status: String,
     @SerializedName("status_note") val statusNote: String? = null,
     @SerializedName("reported_by") val reportedBy: String? = "Campus Member"
+)
+
+data class EditFacilityRequestDto(
+    @SerializedName("facility_id") val facilityId: String,
+    @SerializedName("college_id") val collegeId: String,
+    @SerializedName("name") val name: String,
+    @SerializedName("category") val category: String,
+    @SerializedName("description") val description: String,
+    @SerializedName("building_name") val buildingName: String = "Main Academic Block",
+    @SerializedName("block_wing") val blockWing: String? = null,
+    @SerializedName("floor_number") val floorNumber: String = "Ground Floor",
+    @SerializedName("room_number") val roomNumber: String? = null,
+    @SerializedName("nearby_landmark") val nearbyLandmark: String? = null,
+    @SerializedName("detailed_directions") val detailedDirections: String? = null,
+    @SerializedName("latitude") val latitude: Double? = null,
+    @SerializedName("longitude") val longitude: Double? = null,
+    @SerializedName("building_location") val buildingLocation: String = "",
+    @SerializedName("opening_hours") val openingHours: String? = null,
+    @SerializedName("accessibility_info") val accessibilityInfo: String? = null,
+    @SerializedName("contact_info") val contactInfo: String? = null,
+    @SerializedName("status") val status: String = "Operational",
+    @SerializedName("editor_name") val editorName: String = "Campus Contributor"
+)
+
+data class FacilityEditLogDto(
+    @SerializedName("id") val id: String,
+    @SerializedName("facility_id") val facilityId: String,
+    @SerializedName("student_name") val studentName: String = "Campus Contributor",
+    @SerializedName("changed_fields") val changedFields: String,
+    @SerializedName("summary") val summary: String,
+    @SerializedName("timestamp") val timestamp: String,
+    @SerializedName("iso_timestamp") val isoTimestamp: String,
+    @SerializedName("previous_state_json") val previousStateJson: String? = null,
+    @SerializedName("updated_state_json") val updatedStateJson: String? = null
+)
+
+data class FacilityEditLogsResponseDto(
+    @SerializedName("logs") val logs: List<FacilityEditLogDto> = emptyList(),
+    @SerializedName("total_count") val totalCount: Int = 0
 )
 
 // Phase 8 Smart Heat Alerts DTOs

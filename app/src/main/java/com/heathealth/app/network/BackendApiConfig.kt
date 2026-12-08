@@ -2,6 +2,7 @@ package com.heathealth.app.network
 
 import android.os.Build
 import okhttp3.ConnectionPool
+import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
@@ -10,7 +11,7 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Development & Production Network Configuration for HeatHealth Backend Integration.
- * Provides multi-endpoint candidate fallback logic and shared connection pooling.
+ * Disables HTTP caching for weather synchronization and configures connection pooling.
  */
 object BackendApiConfig {
     const val USB_REVERSE_BASE_URL = "http://127.0.0.1:8000/"
@@ -28,17 +29,26 @@ object BackendApiConfig {
     const val HEALTH_ENDPOINT = "health"
 
     /**
-     * Toggle to force production cloud endpoint over local development candidate fallback.
+     * Production mode flag: uses production HTTPS cloud backend URL (https://heat-health.onrender.com/).
      */
     var isProductionMode: Boolean = true
 
-    // Singleton shared OkHttpClient to reuse connection pool and threads
+    private val noCacheInterceptor = Interceptor { chain ->
+        val request = chain.request().newBuilder()
+            .header("Cache-Control", "no-cache, no-store, must-revalidate")
+            .header("Pragma", "no-cache")
+            .build()
+        chain.proceed(request)
+    }
+
+    // Singleton shared OkHttpClient configured with no-cache interceptor & 60s timeout for cloud cold starts
     private val sharedOkHttpClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
+            .addInterceptor(noCacheInterceptor)
             .connectionPool(ConnectionPool(5, 5, TimeUnit.MINUTES))
-            .connectTimeout(45, TimeUnit.SECONDS)
-            .readTimeout(45, TimeUnit.SECONDS)
-            .writeTimeout(45, TimeUnit.SECONDS)
+            .connectTimeout(60, TimeUnit.SECONDS)
+            .readTimeout(60, TimeUnit.SECONDS)
+            .writeTimeout(60, TimeUnit.SECONDS)
             .build()
     }
 
@@ -81,16 +91,23 @@ object BackendApiConfig {
 
     fun getCandidateBaseUrls(): List<String> {
         val cloudUrl = PRODUCTION_BASE_URL.trim()
-        val isCloudConfigured = cloudUrl.startsWith("https://") && !cloudUrl.contains("your-render-app-name")
-
-        if (isProductionMode || isCloudConfigured) {
-            return listOf(cloudUrl)
-        }
-
-        return if (isEmulator()) {
+        val localCandidates = if (isEmulator()) {
             listOf(EMULATOR_BASE_URL, USB_REVERSE_BASE_URL, PHONE_WIFI_BASE_URL, HOTSPOT_BASE_URL)
         } else {
             listOf(USB_REVERSE_BASE_URL, PHONE_WIFI_BASE_URL, HOTSPOT_BASE_URL, EMULATOR_BASE_URL)
+        }
+
+        val list = if (isProductionMode) {
+            (listOf(cloudUrl) + localCandidates).distinct()
+        } else {
+            (localCandidates + listOf(cloudUrl)).distinct()
+        }
+
+        val current = try { baseUrl } catch (e: Throwable) { null }
+        return if (!current.isNullOrEmpty() && list.contains(current)) {
+            listOf(current) + (list - current)
+        } else {
+            list
         }
     }
 
@@ -111,5 +128,15 @@ object BackendApiConfig {
 
     fun createOpenMeteoApiService(): OpenMeteoApiService {
         return openMeteoService
+    }
+
+    suspend fun verifyBackendHealth(customBaseUrl: String = baseUrl): Boolean {
+        return try {
+            val service = createApiService(customBaseUrl)
+            val health = service.getHealth()
+            health["status"] == "healthy"
+        } catch (e: Throwable) {
+            false
+        }
     }
 }

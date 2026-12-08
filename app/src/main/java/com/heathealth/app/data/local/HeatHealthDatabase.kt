@@ -11,6 +11,7 @@ import com.heathealth.app.data.local.dao.AlertLogDao
 import com.heathealth.app.data.local.dao.CampusFacilityDao
 import com.heathealth.app.data.local.dao.CollegeDao
 import com.heathealth.app.data.local.dao.EarlyWarningDao
+import com.heathealth.app.data.local.dao.FacilityEditLogDao
 import com.heathealth.app.data.local.dao.HeatRiskLogDao
 import com.heathealth.app.data.local.dao.InterventionDao
 import com.heathealth.app.data.local.dao.StudentProfileDao
@@ -21,6 +22,7 @@ import com.heathealth.app.data.local.entity.AlertLogEntity
 import com.heathealth.app.data.local.entity.CampusFacilityEntity
 import com.heathealth.app.data.local.entity.CollegeEntity
 import com.heathealth.app.data.local.entity.EarlyWarningEntity
+import com.heathealth.app.data.local.entity.FacilityEditLogEntity
 import com.heathealth.app.data.local.entity.HeatRiskLogEntity
 import com.heathealth.app.data.local.entity.InterventionEntity
 import com.heathealth.app.data.local.entity.StudentProfileEntity
@@ -38,9 +40,10 @@ import com.heathealth.app.data.local.entity.WellbeingEntryEntity
         AcademicEventEntity::class,
         WellbeingEntryEntity::class,
         EarlyWarningEntity::class,
-        InterventionEntity::class
+        InterventionEntity::class,
+        FacilityEditLogEntity::class
     ],
-    version = 7,
+    version = 9,
     exportSchema = false
 )
 abstract class HeatHealthDatabase : RoomDatabase() {
@@ -55,6 +58,7 @@ abstract class HeatHealthDatabase : RoomDatabase() {
     abstract fun wellbeingEntryDao(): WellbeingEntryDao
     abstract fun earlyWarningDao(): EarlyWarningDao
     abstract fun interventionDao(): InterventionDao
+    abstract fun facilityEditLogDao(): FacilityEditLogDao
 
     companion object {
         @Volatile
@@ -237,6 +241,38 @@ abstract class HeatHealthDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE campus_facilities ADD COLUMN buildingName TEXT NOT NULL DEFAULT 'Main Academic Block'")
+                db.execSQL("ALTER TABLE campus_facilities ADD COLUMN blockWing TEXT")
+                db.execSQL("ALTER TABLE campus_facilities ADD COLUMN floorNumber TEXT NOT NULL DEFAULT 'Ground Floor'")
+                db.execSQL("ALTER TABLE campus_facilities ADD COLUMN roomNumber TEXT")
+                db.execSQL("ALTER TABLE campus_facilities ADD COLUMN nearbyLandmark TEXT")
+                db.execSQL("ALTER TABLE campus_facilities ADD COLUMN detailedDirections TEXT")
+                db.execSQL("ALTER TABLE campus_facilities ADD COLUMN verificationStatus TEXT NOT NULL DEFAULT 'VERIFIED'")
+            }
+        }
+
+        val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS facility_edit_logs (
+                        id TEXT NOT NULL PRIMARY KEY,
+                        facilityId TEXT NOT NULL,
+                        studentName TEXT NOT NULL,
+                        changedFields TEXT NOT NULL,
+                        summary TEXT NOT NULL,
+                        timestamp TEXT NOT NULL,
+                        isoTimestamp TEXT NOT NULL,
+                        previousStateJson TEXT,
+                        updatedStateJson TEXT
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
         fun getDatabase(context: Context): HeatHealthDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -250,8 +286,11 @@ abstract class HeatHealthDatabase : RoomDatabase() {
                         MIGRATION_3_4,
                         MIGRATION_4_5,
                         MIGRATION_5_6,
-                        MIGRATION_6_7
+                        MIGRATION_6_7,
+                        MIGRATION_7_8,
+                        MIGRATION_8_9
                     )
+                    .fallbackToDestructiveMigration()
                     .build()
                 INSTANCE = instance
                 instance

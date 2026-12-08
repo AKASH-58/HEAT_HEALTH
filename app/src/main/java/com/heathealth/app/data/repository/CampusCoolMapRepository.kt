@@ -4,6 +4,7 @@ import com.google.gson.JsonParseException
 import com.google.gson.JsonSyntaxException
 import com.heathealth.app.data.local.dao.CampusFacilityDao
 import com.heathealth.app.data.local.dao.CollegeDao
+import com.heathealth.app.data.local.dao.FacilityEditLogDao
 import com.heathealth.app.data.model.CampusFacility
 import com.heathealth.app.data.model.College
 import com.heathealth.app.data.model.FacilityCategory
@@ -25,6 +26,7 @@ class CampusCoolMapRepository(
     private var apiService: HeatHealthApiService = BackendApiConfig.createApiService(),
     private val campusFacilityDao: CampusFacilityDao? = null,
     private val collegeDao: CollegeDao? = null,
+    private val facilityEditLogDao: FacilityEditLogDao? = null,
     private val enableCandidateFailover: Boolean = true
 ) {
 
@@ -124,6 +126,12 @@ class CampusCoolMapRepository(
         name: String,
         category: String,
         description: String,
+        buildingName: String = "Main Academic Block",
+        blockWing: String? = null,
+        floorNumber: String = "Ground Floor",
+        roomNumber: String? = null,
+        nearbyLandmark: String? = null,
+        detailedDirections: String? = null,
         latitude: Double?,
         longitude: Double?,
         buildingLocation: String,
@@ -137,6 +145,12 @@ class CampusCoolMapRepository(
                 name = name,
                 category = category,
                 description = description,
+                buildingName = buildingName,
+                blockWing = blockWing,
+                floorNumber = floorNumber,
+                roomNumber = roomNumber,
+                nearbyLandmark = nearbyLandmark,
+                detailedDirections = detailedDirections,
                 latitude = latitude,
                 longitude = longitude,
                 buildingLocation = buildingLocation,
@@ -170,6 +184,109 @@ class CampusCoolMapRepository(
             val details = e.localizedMessage ?: "Status update failed"
             return Result.failure(IOException("Failed to update facility status on server: $details", e))
         }
+    }
+
+    suspend fun editFacility(
+        facilityId: String,
+        collegeId: String,
+        name: String,
+        category: String,
+        description: String,
+        buildingName: String,
+        blockWing: String?,
+        floorNumber: String,
+        roomNumber: String?,
+        nearbyLandmark: String?,
+        detailedDirections: String?,
+        latitude: Double?,
+        longitude: Double?,
+        buildingLocation: String,
+        status: String,
+        openingHours: String?,
+        contactInfo: String?,
+        editorName: String = "Campus Contributor"
+    ): Result<CampusFacility> {
+        try {
+            val request = com.heathealth.app.network.dto.EditFacilityRequestDto(
+                facilityId = facilityId,
+                collegeId = collegeId,
+                name = name,
+                category = category,
+                description = description,
+                buildingName = buildingName,
+                blockWing = blockWing,
+                floorNumber = floorNumber,
+                roomNumber = roomNumber,
+                nearbyLandmark = nearbyLandmark,
+                detailedDirections = detailedDirections,
+                latitude = latitude,
+                longitude = longitude,
+                buildingLocation = buildingLocation,
+                status = status,
+                openingHours = openingHours,
+                contactInfo = contactInfo,
+                editorName = editorName
+            )
+            val dto = apiService.editCampusFacility(facilityId, request)
+            val facility = mapDtoToModel(dto)
+            persistFacilities(listOf(facility))
+            return Result.success(facility)
+        } catch (e: Exception) {
+            val details = e.localizedMessage ?: "Edit facility failed"
+            return Result.failure(IOException("Failed to edit facility on server: $details", e))
+        }
+    }
+
+    suspend fun fetchEditHistory(facilityId: String): Result<List<com.heathealth.app.data.model.FacilityEditLog>> {
+        try {
+            val response = apiService.getFacilityEditLogs(facilityId)
+            val logs = response.logs.map { dto ->
+                com.heathealth.app.data.model.FacilityEditLog(
+                    id = dto.id,
+                    facilityId = dto.facilityId,
+                    studentName = dto.studentName,
+                    changedFields = dto.changedFields,
+                    summary = dto.summary,
+                    timestamp = dto.timestamp,
+                    isoTimestamp = dto.isoTimestamp,
+                    previousStateJson = dto.previousStateJson,
+                    updatedStateJson = dto.updatedStateJson
+                )
+            }
+            persistEditLogs(logs)
+            return Result.success(logs)
+        } catch (e: Exception) {
+            val cached = getCachedEditLogs(facilityId).firstOrNull() ?: emptyList()
+            if (cached.isNotEmpty()) return Result.success(cached)
+            return Result.failure(IOException("Failed to fetch facility edit history: ${e.localizedMessage}", e))
+        }
+    }
+
+    suspend fun restoreFacilityVersion(facilityId: String, logId: String): Result<CampusFacility> {
+        try {
+            val dto = apiService.restoreFacilityVersion(facilityId, logId)
+            val facility = mapDtoToModel(dto)
+            persistFacilities(listOf(facility))
+            return Result.success(facility)
+        } catch (e: Exception) {
+            return Result.failure(IOException("Failed to restore previous facility version: ${e.localizedMessage}", e))
+        }
+    }
+
+    private suspend fun persistEditLogs(logs: List<com.heathealth.app.data.model.FacilityEditLog>) {
+        facilityEditLogDao?.let { dao ->
+            try {
+                dao.insertEditLogs(logs.map { it.toEntity() })
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+    }
+
+    fun getCachedEditLogs(facilityId: String): Flow<List<com.heathealth.app.data.model.FacilityEditLog>> {
+        return facilityEditLogDao?.getEditLogsForFacility(facilityId)?.map { entities ->
+            entities.map { com.heathealth.app.data.model.FacilityEditLog.fromEntity(it) }
+        } ?: flowOf(emptyList())
     }
 
     private suspend fun persistFacilities(facilities: List<CampusFacility>) {
@@ -211,6 +328,12 @@ class CampusCoolMapRepository(
             name = dto.name,
             category = FacilityCategory.fromString(dto.category),
             description = dto.description,
+            buildingName = dto.buildingName,
+            blockWing = dto.blockWing,
+            floorNumber = dto.floorNumber,
+            roomNumber = dto.roomNumber,
+            nearbyLandmark = dto.nearbyLandmark,
+            detailedDirections = dto.detailedDirections,
             latitude = dto.latitude,
             longitude = dto.longitude,
             buildingLocation = dto.buildingLocation,
@@ -218,6 +341,7 @@ class CampusCoolMapRepository(
             accessibilityInfo = dto.accessibilityInfo,
             status = dto.status,
             isVerified = dto.isVerified,
+            verificationStatus = dto.verificationStatus,
             lastVerifiedTimestamp = dto.lastVerifiedTimestamp,
             createdBy = dto.createdBy,
             updatedBy = dto.updatedBy,

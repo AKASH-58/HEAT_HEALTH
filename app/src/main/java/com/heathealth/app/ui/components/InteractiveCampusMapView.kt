@@ -21,10 +21,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CloseFullscreen
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.MyLocation
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -44,6 +47,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.heathealth.app.data.model.CampusFacility
 import com.heathealth.app.data.model.College
 import com.heathealth.app.data.model.FacilityCategory
+import com.heathealth.app.data.model.MapType
 import com.heathealth.app.ui.theme.BorderLight
 import com.heathealth.app.ui.theme.DarkTeal
 import com.heathealth.app.ui.theme.HeatGreen
@@ -53,10 +57,38 @@ import com.heathealth.app.ui.theme.SurfaceWhite
 import com.heathealth.app.ui.theme.TextPrimary
 import com.heathealth.app.ui.theme.TextSecondary
 import org.osmdroid.config.Configuration
+import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
+
+// Custom Esri Tile Sources for Satellite & Hybrid Views
+val EsriWorldImageryTileSource = object : OnlineTileSourceBase(
+    "EsriWorldImagery",
+    0, 19, 256, ".jpg",
+    arrayOf("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/")
+) {
+    override fun getTileURLString(pMapTileIndex: Long): String {
+        val zoom = org.osmdroid.util.MapTileIndex.getZoom(pMapTileIndex)
+        val x = org.osmdroid.util.MapTileIndex.getX(pMapTileIndex)
+        val y = org.osmdroid.util.MapTileIndex.getY(pMapTileIndex)
+        return "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/$zoom/$y/$x"
+    }
+}
+
+val EsriWorldPhysicalTileSource = object : OnlineTileSourceBase(
+    "EsriWorldPhysical",
+    0, 18, 256, ".jpg",
+    arrayOf("https://server.arcgisonline.com/ArcGIS/rest/services/World_Physical_Map/MapServer/tile/")
+) {
+    override fun getTileURLString(pMapTileIndex: Long): String {
+        val zoom = org.osmdroid.util.MapTileIndex.getZoom(pMapTileIndex)
+        val x = org.osmdroid.util.MapTileIndex.getX(pMapTileIndex)
+        val y = org.osmdroid.util.MapTileIndex.getY(pMapTileIndex)
+        return "https://server.arcgisonline.com/ArcGIS/rest/services/World_Physical_Map/MapServer/tile/$zoom/$y/$x"
+    }
+}
 
 @Composable
 fun InteractiveCampusMapView(
@@ -65,8 +97,10 @@ fun InteractiveCampusMapView(
     onFacilitySelected: (CampusFacility) -> Unit,
     modifier: Modifier = Modifier,
     selectedCollege: College? = null,
+    selectedMapType: MapType = MapType.DEFAULT,
     isFullscreen: Boolean = false,
     onToggleFullscreen: () -> Unit = {},
+    onMapLayersClicked: () -> Unit = {},
     onMyLocationClicked: () -> Unit = {},
     centerLatOverride: Double? = null,
     centerLngOverride: Double? = null
@@ -82,13 +116,15 @@ fun InteractiveCampusMapView(
     val centerLat = centerLatOverride ?: defaultLat
     val centerLng = centerLngOverride ?: defaultLng
 
+    var mapViewRef: MapView? = null
+
     Card(
         modifier = if (isFullscreen) {
             modifier.fillMaxSize()
         } else {
             modifier
                 .fillMaxWidth()
-                .height(360.dp)
+                .height(380.dp)
                 .border(1.dp, BorderLight, RoundedCornerShape(24.dp))
         },
         shape = if (isFullscreen) RoundedCornerShape(0.dp) else RoundedCornerShape(24.dp),
@@ -103,14 +139,23 @@ fun InteractiveCampusMapView(
                     Configuration.getInstance().userAgentValue = ctx.packageName
 
                     MapView(ctx).apply {
-                        setTileSource(TileSourceFactory.MAPNIK)
                         setMultiTouchControls(true)
-                        controller.setZoom(16.0)
+                        controller.setZoom(16.5)
                         controller.setCenter(GeoPoint(centerLat, centerLng))
+                        mapViewRef = this
                     }
                 },
                 update = { mapView ->
+                    mapViewRef = mapView
                     mapView.overlays.clear()
+
+                    // Configure Tile Source based on selected MapType
+                    when (selectedMapType) {
+                        MapType.DEFAULT -> mapView.setTileSource(TileSourceFactory.MAPNIK)
+                        MapType.SATELLITE -> mapView.setTileSource(EsriWorldImageryTileSource)
+                        MapType.TERRAIN -> mapView.setTileSource(EsriWorldPhysicalTileSource)
+                        MapType.HYBRID -> mapView.setTileSource(EsriWorldImageryTileSource)
+                    }
 
                     if (centerLatOverride != null && centerLngOverride != null) {
                         mapView.controller.animateTo(GeoPoint(centerLatOverride, centerLngOverride))
@@ -139,7 +184,9 @@ fun InteractiveCampusMapView(
                             FacilityCategory.DRINKING_WATER -> DarkTeal
                             FacilityCategory.SHADED_AREA -> HeatGreen
                             FacilityCategory.COOL_INDOOR_SPACE -> Color(0xFF0288D1)
-                            FacilityCategory.FIRST_AID -> HeatRed
+                            FacilityCategory.FIRST_AID, FacilityCategory.MEDICAL_FACILITY -> HeatRed
+                            FacilityCategory.WASHROOM -> Color(0xFFE7A84A)
+                            FacilityCategory.STUDY_LOUNGE -> Color(0xFF7B1FA2)
                         }
 
                         val marker = Marker(mapView).apply {
@@ -166,7 +213,7 @@ fun InteractiveCampusMapView(
                 }
             )
 
-            // OpenStreetMap Attribution Overlay
+            // Attribution & Map Type Overlay Banner
             Column(
                 modifier = Modifier
                     .align(Alignment.TopStart)
@@ -176,18 +223,43 @@ fun InteractiveCampusMapView(
                     .padding(horizontal = 10.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                Text("Geographic Campus Map", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = TextPrimary)
-                Text(selectedCollege?.name ?: "Bengaluru, Karnataka", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = DarkTeal)
-                Text("© OpenStreetMap contributors", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                Text(
+                    text = "${selectedMapType.displayName} Campus View",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = TextPrimary
+                )
+                Text(
+                    text = selectedCollege?.name ?: "Campus Location",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = DarkTeal
+                )
             }
 
-            // Controls Overlay (Full-screen expand & My Location buttons)
+            // Google Maps Style Controls Stack (Top Right)
             Column(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                // Map Layers Selector Button
+                IconButton(
+                    onClick = onMapLayersClicked,
+                    modifier = Modifier
+                        .size(42.dp)
+                        .clip(CircleShape)
+                        .background(SurfaceWhite.copy(alpha = 0.95f))
+                        .border(1.dp, BorderLight, CircleShape)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Layers,
+                        contentDescription = "Map Layers",
+                        tint = DarkTeal
+                    )
+                }
+
                 // Fullscreen Expand / Exit Toggle Button
                 IconButton(
                     onClick = onToggleFullscreen,
@@ -200,6 +272,38 @@ fun InteractiveCampusMapView(
                     Icon(
                         imageVector = if (isFullscreen) Icons.Default.CloseFullscreen else Icons.Default.Fullscreen,
                         contentDescription = if (isFullscreen) "Exit Fullscreen" else "Expand Fullscreen Map",
+                        tint = DarkTeal
+                    )
+                }
+
+                // Zoom In Button
+                IconButton(
+                    onClick = { mapViewRef?.controller?.zoomIn() },
+                    modifier = Modifier
+                        .size(42.dp)
+                        .clip(CircleShape)
+                        .background(SurfaceWhite.copy(alpha = 0.95f))
+                        .border(1.dp, BorderLight, CircleShape)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = "Zoom In",
+                        tint = DarkTeal
+                    )
+                }
+
+                // Zoom Out Button
+                IconButton(
+                    onClick = { mapViewRef?.controller?.zoomOut() },
+                    modifier = Modifier
+                        .size(42.dp)
+                        .clip(CircleShape)
+                        .background(SurfaceWhite.copy(alpha = 0.95f))
+                        .border(1.dp, BorderLight, CircleShape)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Remove,
+                        contentDescription = "Zoom Out",
                         tint = DarkTeal
                     )
                 }

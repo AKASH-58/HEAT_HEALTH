@@ -12,16 +12,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Air
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.Compress
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Thermostat
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material.icons.filled.WbCloudy
 import androidx.compose.material.icons.filled.WbSunny
@@ -47,10 +48,11 @@ import com.heathealth.app.data.model.DataSource
 import com.heathealth.app.data.model.WeatherData
 import com.heathealth.app.ui.theme.BorderLight
 import com.heathealth.app.ui.theme.DarkTeal
-import com.heathealth.app.ui.theme.HeatGreen
+import com.heathealth.app.ui.theme.HeatAmber
 import com.heathealth.app.ui.theme.HeatOrange
 import com.heathealth.app.ui.theme.LightMint
 import com.heathealth.app.ui.theme.PaleAqua
+import com.heathealth.app.ui.theme.StatusDanger
 import com.heathealth.app.ui.theme.SurfaceWhite
 import com.heathealth.app.ui.theme.TextPrimary
 import com.heathealth.app.ui.theme.TextSecondary
@@ -64,12 +66,34 @@ fun WeatherSummaryCard(
     onMyLocationClick: (() -> Unit)? = null,
     onRefreshClick: (() -> Unit)? = null
 ) {
-    val conditionText = weatherData.weatherCondition ?: "Mostly Cloudy"
+    val conditionText = weatherData.weatherCondition ?: "Clear Sky"
     val conditionIcon = when {
         conditionText.contains("Clear", ignoreCase = true) -> Icons.Default.WbSunny
-        conditionText.contains("Rain", ignoreCase = true) -> Icons.Default.WaterDrop
-        conditionText.contains("Cloud", ignoreCase = true) -> Icons.Default.WbCloudy
+        conditionText.contains("Rain", ignoreCase = true) || conditionText.contains("Drizzle", ignoreCase = true) -> Icons.Default.WaterDrop
+        conditionText.contains("Cloud", ignoreCase = true) || conditionText.contains("Overcast", ignoreCase = true) -> Icons.Default.WbCloudy
         else -> Icons.Default.WbCloudy
+    }
+
+    val isLive = dataSource == DataSource.LIVE && !weatherData.isStale
+    val isStale = weatherData.isStale || dataSource == DataSource.CACHED
+    val isUnavailable = dataSource == DataSource.UNAVAILABLE
+
+    val badgeColor = when {
+        isLive -> DarkTeal
+        isStale -> HeatAmber
+        else -> StatusDanger
+    }
+
+    val badgeBg = when {
+        isLive -> PaleAqua
+        isStale -> HeatAmber.copy(alpha = 0.15f)
+        else -> StatusDanger.copy(alpha = 0.12f)
+    }
+
+    val badgeText = when {
+        isLive -> stringResource(R.string.live_data)
+        isStale -> "Stale Data"
+        else -> "Unavailable"
     }
 
     Card(
@@ -152,22 +176,22 @@ fun WeatherSummaryCard(
                     Row(
                         modifier = Modifier
                             .clip(CircleShape)
-                            .background(if (dataSource == DataSource.LIVE) PaleAqua else LightMint)
+                            .background(badgeBg)
                             .padding(horizontal = 10.dp, vertical = 5.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.CheckCircle,
+                            imageVector = if (isLive) Icons.Default.CheckCircle else Icons.Default.Warning,
                             contentDescription = "Status",
-                            tint = if (dataSource == DataSource.LIVE) DarkTeal else TextSecondary,
+                            tint = badgeColor,
                             modifier = Modifier.size(14.dp)
                         )
                         Text(
-                            text = if (dataSource == DataSource.LIVE) stringResource(R.string.live_data) else "Cached",
+                            text = badgeText,
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            color = if (dataSource == DataSource.LIVE) DarkTeal else TextSecondary,
+                            color = badgeColor,
                             maxLines = 1
                         )
                     }
@@ -192,7 +216,7 @@ fun WeatherSummaryCard(
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
-                            text = if (weatherData.temperatureCelsius != null) "${weatherData.temperatureCelsius}°" else "23°",
+                            text = if (weatherData.temperatureCelsius != null) "${weatherData.temperatureCelsius}°" else "--°",
                             fontSize = 42.sp,
                             fontWeight = FontWeight.Bold,
                             color = TextPrimary
@@ -207,10 +231,10 @@ fun WeatherSummaryCard(
                     }
 
                     // High / Low Range
-                    val maxT = weatherData.maxTemperatureCelsius ?: 28
-                    val minT = weatherData.minTemperatureCelsius ?: 16
+                    val maxStr = if (weatherData.maxTemperatureCelsius != null) "${weatherData.maxTemperatureCelsius}°C" else "--"
+                    val minStr = if (weatherData.minTemperatureCelsius != null) "${weatherData.minTemperatureCelsius}°C" else "--"
                     Text(
-                        text = "High: ${maxT}°C • Low: ${minT}°C",
+                        text = "High: $maxStr • Low: $minStr",
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         color = TextSecondary
@@ -247,7 +271,7 @@ fun WeatherSummaryCard(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // 4 Metrics Grid Box
+            // Primary 4 Metrics Row
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -289,15 +313,65 @@ fun WeatherSummaryCard(
                 )
             }
 
+            // Secondary Extended Metrics Row (Pressure, UV Index, Cloud Cover, Visibility/Sun)
+            if (weatherData.pressureHpa != null || weatherData.uvIndex != null || weatherData.cloudCoverPercent != null || weatherData.sunrise != null) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(PaleAqua.copy(alpha = 0.25f))
+                        .padding(vertical = 10.dp, horizontal = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    WeatherMetricItem(
+                        icon = Icons.Default.Compress,
+                        label = "Pressure",
+                        value = if (weatherData.pressureHpa != null) "${weatherData.pressureHpa} hPa" else "N/A",
+                        iconColor = DarkTeal,
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    WeatherMetricItem(
+                        icon = Icons.Default.WbSunny,
+                        label = "UV Index",
+                        value = if (weatherData.uvIndex != null) String.format(java.util.Locale.US, "%.1f", weatherData.uvIndex) else "N/A",
+                        iconColor = HeatOrange,
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    WeatherMetricItem(
+                        icon = Icons.Default.WbCloudy,
+                        label = "Cloud Cover",
+                        value = if (weatherData.cloudCoverPercent != null) "${weatherData.cloudCoverPercent}%" else "N/A",
+                        iconColor = DarkTeal,
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    WeatherMetricItem(
+                        icon = Icons.Default.WbSunny,
+                        label = "Sun",
+                        value = if (weatherData.sunrise != null && weatherData.sunset != null) "${weatherData.sunrise}/${weatherData.sunset}" else "N/A",
+                        iconColor = DarkTeal,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+
             val timestampText = if (lastUpdated.isNotEmpty()) lastUpdated else weatherData.timestamp
             val sourceText = if (weatherData.source.isNotEmpty()) " (${weatherData.source})" else ""
-            val statusLabel = if (timestampText.isNotEmpty()) "Observations$sourceText • Updated $timestampText" else "Observations$sourceText"
+            val statusLabel = when {
+                isUnavailable -> "Backend weather service unreachable"
+                isStale -> "Stale Data$sourceText • Last updated $timestampText"
+                timestampText.isNotEmpty() -> "Backend Live Sync$sourceText • Updated $timestampText"
+                else -> "Backend Live Sync$sourceText"
+            }
 
             Spacer(modifier = Modifier.height(10.dp))
             Text(
                 text = statusLabel,
                 style = MaterialTheme.typography.labelSmall,
-                color = TextSecondary,
+                color = if (isStale || isUnavailable) HeatOrange else TextSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )

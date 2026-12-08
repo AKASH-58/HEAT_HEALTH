@@ -4,6 +4,8 @@ import com.heathealth.app.network.dto.AddFacilityRequestDto
 import com.heathealth.app.network.dto.CampusFacilitiesResponseDto
 import com.heathealth.app.network.dto.CampusFacilityDto
 import com.heathealth.app.network.dto.CollegesResponseDto
+import com.heathealth.app.network.dto.EditFacilityRequestDto
+import com.heathealth.app.network.dto.FacilityEditLogsResponseDto
 import com.heathealth.app.network.dto.HeatRiskResponseDto
 import com.heathealth.app.network.dto.PredictRequestDto
 import com.heathealth.app.network.dto.PredictResponseDto
@@ -61,6 +63,23 @@ interface HeatHealthApiService {
     suspend fun updateFacilityStatus(
         @Path("facility_id") facilityId: String,
         @Body request: ReportStatusRequestDto
+    ): CampusFacilityDto
+
+    @PUT("api/v1/campus-cool-map/facilities/{facility_id}")
+    suspend fun editCampusFacility(
+        @Path("facility_id") facilityId: String,
+        @Body request: EditFacilityRequestDto
+    ): CampusFacilityDto
+
+    @GET("api/v1/campus-cool-map/facilities/{facility_id}/history")
+    suspend fun getFacilityEditLogs(
+        @Path("facility_id") facilityId: String
+    ): FacilityEditLogsResponseDto
+
+    @POST("api/v1/campus-cool-map/facilities/{facility_id}/restore/{log_id}")
+    suspend fun restoreFacilityVersion(
+        @Path("facility_id") facilityId: String,
+        @Path("log_id") logId: String
     ): CampusFacilityDto
 
     // Phase 8 Smart Heat Alerts Endpoints

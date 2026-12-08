@@ -35,6 +35,10 @@ class HeatHealthRepository(
     private val enableCandidateFailover: Boolean = true
 ) {
 
+    suspend fun checkBackendHealth(): Boolean {
+        return BackendApiConfig.verifyBackendHealth(BackendApiConfig.baseUrl)
+    }
+
     suspend fun fetchHeatRiskData(
         latitude: Double,
         longitude: Double,
@@ -45,22 +49,18 @@ class HeatHealthRepository(
             val state = mapDtoToUiState(dto, latitude, longitude, label)
             persistRiskLog(dto, label)
             return Result.success(state)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: HttpException) {
             val code = e.code()
             if (code == 400 || code == 422) {
                 return Result.failure(IllegalArgumentException("Invalid input coordinates (Latitude -90..90, Longitude -180..180). HTTP $code", e))
+            } else {
+                return Result.failure(IOException("Server error ($code): ${e.message()}", e))
             }
-            // Fallback to direct Open-Meteo if HTTP error
-            val directResult = fetchDirectOpenMeteoHeatRiskData(latitude, longitude, label)
-            if (directResult.isSuccess) return directResult
-            return Result.failure(IOException("Server error ($code): ${e.message()}", e))
         } catch (e: JsonSyntaxException) {
-            val directResult = fetchDirectOpenMeteoHeatRiskData(latitude, longitude, label)
-            if (directResult.isSuccess) return directResult
             return Result.failure(IllegalArgumentException("Received malformed JSON data from server.", e))
         } catch (e: JsonParseException) {
-            val directResult = fetchDirectOpenMeteoHeatRiskData(latitude, longitude, label)
-            if (directResult.isSuccess) return directResult
             return Result.failure(IllegalArgumentException("Received malformed JSON payload structure from server.", e))
         } catch (initialErr: Exception) {
             if (enableCandidateFailover) {
@@ -73,20 +73,28 @@ class HeatHealthRepository(
                         val state = mapDtoToUiState(dto, latitude, longitude, label)
                         persistRiskLog(dto, label)
                         return Result.success(state)
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
                     } catch (e: Exception) {
                         // ignore and try next candidate
                     }
                 }
-            }
 
-            // High-Availability Fallback: Fetch directly from Open-Meteo API on device
-            val directResult = fetchDirectOpenMeteoHeatRiskData(latitude, longitude, label)
-            if (directResult.isSuccess) {
-                return directResult
+                // High-Availability Fallback 1: Fetch directly from Open-Meteo API on device
+                val directResult = fetchDirectOpenMeteoHeatRiskData(latitude, longitude, label)
+                if (directResult.isSuccess) {
+                    return directResult
+                }
+
+                // High-Availability Fallback 2: Retrieve latest Room DB saved log
+                val cachedState = getLatestCachedState()
+                if (cachedState != null) {
+                    return Result.success(cachedState.copy(errorMessage = "Backend offline — Showing saved observations."))
+                }
             }
 
             val details = initialErr.localizedMessage ?: "Unable to connect to backend server"
-            return Result.failure(IOException("Unable to connect to backend or Open-Meteo API. ($details)", initialErr))
+            return Result.failure(IOException("Unable to connect to FastAPI backend at http://127.0.0.1:8000. Backend offline. ($details)", initialErr))
         }
     }
 
@@ -407,13 +415,22 @@ class HeatHealthRepository(
             feelsLikeCelsius = (w.apparentTemperature ?: w.temperature).roundToInt(),
             windSpeedKmh = w.windSpeed?.roundToInt(),
             windDirectionText = w.windDirection ?: "SW",
-            weatherCondition = w.weatherCondition ?: "Mostly Cloudy",
-            precipitationProbabilityPercent = w.precipitationProbability ?: 10,
-            minTemperatureCelsius = w.tempMin?.roundToInt() ?: 16,
-            maxTemperatureCelsius = w.tempMax?.roundToInt() ?: 28,
+            weatherCondition = w.weatherCondition ?: "Clear Sky",
+            pressureHpa = w.pressure?.roundToInt(),
+            cloudCoverPercent = w.cloudCover?.roundToInt(),
+            uvIndex = w.uvIndex,
+            visibilityKm = w.visibility?.let { if (it > 100) it / 1000.0 else it },
+            sunrise = w.sunrise,
+            sunset = w.sunset,
+            precipitationProbabilityPercent = w.precipitationProbability ?: 0,
+            minTemperatureCelsius = w.tempMin?.roundToInt(),
+            maxTemperatureCelsius = w.tempMax?.roundToInt(),
             timestamp = w.timestamp,
             source = w.source,
-            isDemoData = false
+            isDemoData = false,
+            lastSuccessfulUpdateTimestamp = w.lastSuccessfulUpdateTimestamp ?: w.timestamp,
+            isStale = w.isStale,
+            dataFreshnessSeconds = w.dataFreshnessSeconds ?: 0
         )
 
         val hourlyList = dto.hourlyForecast.map { h ->
@@ -480,7 +497,7 @@ class HeatHealthRepository(
             latitude = latitude,
             longitude = longitude,
             lastUpdated = dto.metadata.predictionTimestamp,
-            dataSource = DataSource.LIVE
+            dataSource = if (w.isStale) DataSource.CACHED else DataSource.LIVE
         )
     }
 
@@ -497,29 +514,29 @@ class HeatHealthRepository(
 
         return DashboardUiState(
             weatherData = WeatherData(
-                temperatureCelsius = 23,
-                humidityPercent = 47,
-                feelsLikeCelsius = 23,
-                windSpeedKmh = 9,
+                temperatureCelsius = 34,
+                humidityPercent = 65,
+                feelsLikeCelsius = 38,
+                windSpeedKmh = 10,
                 windDirectionText = "SW",
                 weatherCondition = "Mostly Cloudy",
                 precipitationProbabilityPercent = 10,
-                minTemperatureCelsius = 16,
-                maxTemperatureCelsius = 28,
+                minTemperatureCelsius = 22,
+                maxTemperatureCelsius = 36,
                 source = "Demo Provider",
                 isDemoData = true
             ),
             hourlyForecast = sampleHourly,
             riskPrediction = RiskPrediction(
-                level = RiskLevel.LOW,
+                level = RiskLevel.MODERATE,
                 title = "Sample Risk Assessment",
                 subtitle = "Demo Prediction",
-                description = "Thermal conditions are comfortable with low heat stress risk.",
+                description = "Thermal conditions are elevated with moderate heat stress risk.",
                 isDemoData = true
             ),
             factors = listOf(
-                "Comfortable ambient temperature (23°C)",
-                "Moderate relative humidity (47%)"
+                "Elevated ambient temperature (34°C)",
+                "High relative humidity (65%)"
             ),
             recommendations = listOf(
                 Recommendation(
@@ -529,8 +546,18 @@ class HeatHealthRepository(
                 ),
                 Recommendation(
                     id = "2",
-                    title = "Enjoy outdoor activities safely",
-                    description = "Conditions are mild and comfortable for outdoor walks and academic commutes."
+                    title = "Seek shaded or cool area",
+                    description = "Rest in air-conditioned or shaded campus spots during peak heat hours."
+                ),
+                Recommendation(
+                    id = "3",
+                    title = "Limit outdoor activity",
+                    description = "Avoid strenuous physical exercise during midday sun exposure."
+                ),
+                Recommendation(
+                    id = "4",
+                    title = "Monitor warning signs",
+                    description = "Watch for dizziness, fatigue, or muscle cramps in high heat."
                 )
             ),
             disclaimer = "Prototype Notice: HeatHealth is an early-phase research prototype and does not provide a medical diagnosis or official heat warning. Always follow instructions from public health authorities.",

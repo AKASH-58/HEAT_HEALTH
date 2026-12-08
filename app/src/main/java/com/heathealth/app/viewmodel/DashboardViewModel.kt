@@ -101,16 +101,8 @@ class DashboardViewModel @JvmOverloads constructor(
     init {
         if (autoLoad) {
             viewModelScope.launch {
-                val cachedState = repository.getLatestCachedState()
                 val prefs = userPrefsRepository.userPreferencesFlow.firstOrNull()
-
-                if (cachedState != null) {
-                    _uiState.value = cachedState.copy(
-                        latitude = if (prefs != null && prefs.lastLatitude != 0.0) prefs.lastLatitude else _uiState.value.latitude,
-                        longitude = if (prefs != null && prefs.lastLongitude != 0.0) prefs.lastLongitude else _uiState.value.longitude,
-                        locationLabel = if (prefs != null && prefs.lastLocationLabel.isNotEmpty()) prefs.lastLocationLabel else cachedState.locationLabel
-                    )
-                } else if (prefs != null && prefs.lastLatitude != 0.0 && prefs.lastLongitude != 0.0 && prefs.lastLocationLabel.isNotEmpty()) {
+                if (prefs != null && prefs.lastLatitude != 0.0 && prefs.lastLongitude != 0.0 && prefs.lastLocationLabel.isNotEmpty()) {
                     _uiState.value = _uiState.value.copy(
                         latitude = prefs.lastLatitude,
                         longitude = prefs.lastLongitude,
@@ -144,30 +136,20 @@ class DashboardViewModel @JvmOverloads constructor(
                     _uiState.value = state.copy(
                         isLoading = false,
                         isRefreshing = false,
-                        dataSource = DataSource.LIVE,
                         errorMessage = null,
                         customPrediction = _uiState.value.customPrediction
                     )
                 },
                 onFailure = { error ->
+                    if (error is kotlinx.coroutines.CancellationException) return@launch
                     val currentState = _uiState.value
-                    val hasExistingData = currentState.dataSource == DataSource.LIVE || currentState.dataSource == DataSource.CACHED
-
-                    if (hasExistingData) {
-                        _uiState.value = currentState.copy(
-                            isLoading = false,
-                            isRefreshing = false,
-                            dataSource = DataSource.CACHED,
-                            errorMessage = error.localizedMessage ?: "Failed to connect to backend server."
-                        )
-                    } else {
-                        _uiState.value = currentState.copy(
-                            isLoading = false,
-                            isRefreshing = false,
-                            dataSource = DataSource.UNAVAILABLE,
-                            errorMessage = error.localizedMessage ?: "Failed to connect to backend server."
-                        )
-                    }
+                    val hasPreviousData = currentState.dataSource == DataSource.LIVE || currentState.dataSource == DataSource.CACHED
+                    _uiState.value = currentState.copy(
+                        isLoading = false,
+                        isRefreshing = false,
+                        dataSource = if (hasPreviousData) DataSource.CACHED else DataSource.UNAVAILABLE,
+                        errorMessage = error.localizedMessage ?: "Failed to connect to backend weather server."
+                    )
                 }
             )
         }

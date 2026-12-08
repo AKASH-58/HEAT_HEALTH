@@ -148,6 +148,9 @@ fun FacilityCategory.getLocalizedName(): String {
         FacilityCategory.SHADED_AREA -> stringResource(R.string.cat_shaded_area)
         FacilityCategory.COOL_INDOOR_SPACE -> stringResource(R.string.cat_cool_indoor)
         FacilityCategory.FIRST_AID -> stringResource(R.string.cat_first_aid)
+        FacilityCategory.WASHROOM -> "Washrooms"
+        FacilityCategory.STUDY_LOUNGE -> "Study Lounges"
+        FacilityCategory.MEDICAL_FACILITY -> "Medical Facilities"
     }
 }
 

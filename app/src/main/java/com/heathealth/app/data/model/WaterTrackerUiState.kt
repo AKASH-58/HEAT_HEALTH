@@ -17,4 +17,7 @@ data class WaterTrackerUiState(
 
     val progressPercentage: Int
         get() = (progress * 100).toInt()
+
+    val remainingMl: Int
+        get() = maxOf(0, targetMl - todayTotalMl)
 }
