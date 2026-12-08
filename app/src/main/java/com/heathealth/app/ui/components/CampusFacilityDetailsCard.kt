@@ -3,19 +3,24 @@ package com.heathealth.app.ui.components
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.location.Location
 import android.net.Uri
 import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -27,6 +32,8 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Directions
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.NearMe
 import androidx.compose.material.icons.filled.ReportProblem
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -38,94 +45,108 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.heathealth.app.R
 import com.heathealth.app.data.model.CampusFacility
-import com.heathealth.app.data.model.FacilityCategory
-import com.heathealth.app.ui.theme.BorderLight
-import com.heathealth.app.ui.theme.DarkTeal
-import com.heathealth.app.ui.theme.HeatAmber
-import com.heathealth.app.ui.theme.HeatGreen
-import com.heathealth.app.ui.theme.HeatRed
-import com.heathealth.app.ui.theme.LightMint
-import com.heathealth.app.ui.theme.PaleAqua
-import com.heathealth.app.ui.theme.SurfaceWhite
-import com.heathealth.app.ui.theme.TextPrimary
-import com.heathealth.app.ui.theme.TextSecondary
+import com.heathealth.app.ui.theme.HeatHealthTheme
+import com.heathealth.app.ui.theme.withTabularNums
+import java.util.Locale
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun CampusFacilityDetailsCard(
+fun CampusFacilityDetailsContent(
     facility: CampusFacility,
+    referenceLat: Double? = null,
+    referenceLng: Double? = null,
     onDismiss: (() -> Unit)? = null,
     onEditFacilityClicked: (() -> Unit)? = null,
     onReportProblemClicked: (() -> Unit)? = null,
-    onViewHistoryClicked: (() -> Unit)? = null
+    onViewHistoryClicked: (() -> Unit)? = null,
+    modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val colors = HeatHealthTheme.colors
 
-    val categoryColor = when (facility.category) {
-        FacilityCategory.DRINKING_WATER -> DarkTeal
-        FacilityCategory.SHADED_AREA -> HeatGreen
-        FacilityCategory.COOL_INDOOR_SPACE -> Color(0xFF0288D1)
-        FacilityCategory.FIRST_AID, FacilityCategory.MEDICAL_FACILITY -> HeatRed
-        FacilityCategory.WASHROOM -> Color(0xFFE7A84A)
-        FacilityCategory.STUDY_LOUNGE -> Color(0xFF7B1FA2)
-    }
+    val categoryColor = colors.facilityCategoryColor(facility.category)
 
     val statusColor = when (facility.status.lowercase()) {
-        "operational", "available" -> HeatGreen
-        "closed", "unavailable" -> HeatRed
-        else -> HeatAmber
+        "operational", "available" -> colors.statusSuccess
+        "closed", "unavailable" -> colors.statusDanger
+        else -> colors.statusWarning
     }
 
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(1.dp, BorderLight, RoundedCornerShape(24.dp)),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+    val distanceLabel = remember(facility.id, facility.latitude, facility.longitude, referenceLat, referenceLng) {
+        if (facility.latitude != null && facility.longitude != null && referenceLat != null && referenceLng != null) {
+            val results = FloatArray(1)
+            Location.distanceBetween(referenceLat, referenceLng, facility.latitude, facility.longitude, results)
+            val meters = results[0]
+            if (meters < 1000f) {
+                "${meters.toInt()} m away"
+            } else {
+                String.format(Locale.US, "%.1f km away", meters / 1000f)
+            }
+        } else {
+            null
+        }
+    }
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        // Colored Category Header Surface + Badges & Title
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .clip(RoundedCornerShape(20.dp))
+                .background(categoryColor.copy(alpha = if (colors.isDark) 0.14f else 0.08f))
+                .border(1.dp, categoryColor.copy(alpha = 0.28f), RoundedCornerShape(20.dp))
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Top
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Box(
                             modifier = Modifier
                                 .clip(CircleShape)
-                                .background(categoryColor.copy(alpha = 0.15f))
-                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                                .background(categoryColor)
+                                .padding(horizontal = 10.dp, vertical = 4.dp)
                         ) {
                             Text(
-                                text = facility.category.displayName,
+                                text = facility.category.getLocalizedName(),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = categoryColor
+                                color = Color.White
                             )
                         }
 
                         Box(
                             modifier = Modifier
                                 .clip(CircleShape)
-                                .background(statusColor.copy(alpha = 0.15f))
-                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                                .background(statusColor.copy(alpha = 0.16f))
+                                .border(1.dp, statusColor.copy(alpha = 0.35f), CircleShape)
+                                .padding(horizontal = 10.dp, vertical = 4.dp)
                         ) {
                             Text(
                                 text = facility.status.uppercase(),
@@ -139,48 +160,57 @@ fun CampusFacilityDetailsCard(
                             Row(
                                 modifier = Modifier
                                     .clip(CircleShape)
-                                    .background(HeatGreen.copy(alpha = 0.15f))
-                                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                                    .background(colors.statusSuccess.copy(alpha = 0.14f))
+                                    .padding(horizontal = 10.dp, vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.CheckCircle,
                                     contentDescription = "Verified",
-                                    tint = HeatGreen,
+                                    tint = colors.statusSuccess,
                                     modifier = Modifier.size(12.dp)
                                 )
                                 Text(
                                     text = "VERIFIED",
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
-                                    color = HeatGreen
+                                    color = colors.statusSuccess
                                 )
                             }
-                        } else {
-                            Box(
+                        }
+
+                        if (distanceLabel != null) {
+                            Row(
                                 modifier = Modifier
                                     .clip(CircleShape)
-                                    .background(LightMint)
-                                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                                    .background(colors.surfaceAccent)
+                                    .border(1.dp, colors.borderStrong, CircleShape)
+                                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
+                                Icon(
+                                    imageVector = Icons.Default.NearMe,
+                                    contentDescription = null,
+                                    tint = colors.brandPrimary,
+                                    modifier = Modifier.size(12.dp)
+                                )
                                 Text(
-                                    text = "COMMUNITY REPORTED",
-                                    style = MaterialTheme.typography.labelSmall,
+                                    text = distanceLabel,
+                                    style = MaterialTheme.typography.labelSmall.withTabularNums(),
                                     fontWeight = FontWeight.Bold,
-                                    color = TextSecondary
+                                    color = colors.brandPrimary
                                 )
                             }
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(6.dp))
-
                     Text(
                         text = facility.name,
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
-                        color = TextPrimary
+                        color = colors.textPrimary
                     )
                 }
 
@@ -188,109 +218,90 @@ fun CampusFacilityDetailsCard(
                     IconButton(
                         onClick = onDismiss,
                         modifier = Modifier
-                            .size(32.dp)
+                            .size(34.dp)
                             .clip(CircleShape)
-                            .background(LightMint)
+                            .background(colors.surface)
+                            .border(1.dp, colors.border, CircleShape)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = "Close",
-                            tint = TextSecondary,
+                            tint = colors.textSecondary,
                             modifier = Modifier.size(18.dp)
                         )
                     }
                 }
             }
+        }
 
-            Text(
-                text = facility.description,
-                style = MaterialTheme.typography.bodyMedium,
-                color = TextSecondary
-            )
+        Text(
+            text = facility.description,
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.textSecondary
+        )
 
-            // Exact Indoor Location Details Box
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, BorderLight, RoundedCornerShape(16.dp)),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = LightMint)
+        // Indoor Location & Operating Hours Tonal Container
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .background(colors.surfaceTonal)
+                .border(1.dp, colors.border, RoundedCornerShape(18.dp))
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Column(
-                    modifier = Modifier.padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(
-                        text = "EXACT CAMPUS LOCATION",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = DarkTeal
-                    )
-
-                    Text(
-                        text = "${facility.buildingName}${if (!facility.blockWing.isNullOrBlank()) " (${facility.blockWing})" else ""}",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = TextPrimary
-                    )
-
-                    Text(
-                        text = "${facility.floorNumber}${if (!facility.roomNumber.isNullOrBlank()) " • ${facility.roomNumber}" else ""}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = TextPrimary
-                    )
-
-                    if (!facility.nearbyLandmark.isNullOrBlank()) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Text(
-                                text = "Landmark:",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = TextSecondary
-                            )
-                            Text(
-                                text = facility.nearbyLandmark,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = TextSecondary
-                            )
-                        }
-                    }
-
-                    if (!facility.detailedDirections.isNullOrBlank()) {
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = "Directions: ${facility.detailedDirections}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TextSecondary
-                        )
-                    }
-                }
+                Icon(
+                    imageVector = Icons.Default.LocationOn,
+                    contentDescription = null,
+                    tint = colors.brandPrimary,
+                    modifier = Modifier.size(18.dp)
+                )
+                Text(
+                    text = "${facility.buildingName}${if (!facility.blockWing.isNullOrBlank()) " (${facility.blockWing})" else ""} • ${facility.floorNumber}${if (!facility.roomNumber.isNullOrBlank()) " • ${facility.roomNumber}" else ""}",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.textPrimary
+                )
             }
 
-            if (facility.openingHours != null) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.AccessTime,
-                        contentDescription = null,
-                        tint = TextSecondary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Text(
-                        text = "Hours: ${facility.openingHours}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary
-                    )
-                }
+            if (!facility.nearbyLandmark.isNullOrBlank()) {
+                Text(
+                    text = "Landmark: ${facility.nearbyLandmark}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textSecondary
+                )
             }
 
-            if (facility.accessibilityInfo != null) {
+            if (!facility.detailedDirections.isNullOrBlank()) {
+                Text(
+                    text = "Directions: ${facility.detailedDirections}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textSecondary
+                )
+            }
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.AccessTime,
+                    contentDescription = null,
+                    tint = colors.brandPrimary,
+                    modifier = Modifier.size(16.dp)
+                )
+                Text(
+                    text = "Hours: ${facility.openingHours ?: "Standard Campus Hours (08:00 AM – 08:00 PM)"}",
+                    style = MaterialTheme.typography.bodySmall.withTabularNums(),
+                    color = colors.textPrimary
+                )
+            }
+
+            if (!facility.accessibilityInfo.isNullOrBlank()) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -298,18 +309,18 @@ fun CampusFacilityDetailsCard(
                     Icon(
                         imageVector = Icons.Default.Accessible,
                         contentDescription = null,
-                        tint = TextSecondary,
-                        modifier = Modifier.size(18.dp)
+                        tint = colors.textSecondary,
+                        modifier = Modifier.size(16.dp)
                     )
                     Text(
                         text = facility.accessibilityInfo,
                         style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary
+                        color = colors.textSecondary
                     )
                 }
             }
 
-            if (facility.contactInfo != null) {
+            if (!facility.contactInfo.isNullOrBlank()) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -317,125 +328,163 @@ fun CampusFacilityDetailsCard(
                     Icon(
                         imageVector = Icons.Default.Call,
                         contentDescription = null,
-                        tint = TextSecondary,
-                        modifier = Modifier.size(18.dp)
+                        tint = colors.textSecondary,
+                        modifier = Modifier.size(16.dp)
                     )
                     Text(
                         text = facility.contactInfo,
                         style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary
+                        color = colors.textSecondary
                     )
                 }
             }
+        }
 
-            // Community Contribution Info Footer
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+        // Quick Actions (Directions, Edit, Report Issue, Edit History)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Button(
+                onClick = { openDirectionsIntent(context, facility) },
+                modifier = Modifier
+                    .weight(1f)
+                    .defaultMinSize(minHeight = 46.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = colors.brandPrimary,
+                    contentColor = colors.onBrandPrimary
+                ),
+                shape = CircleShape
             ) {
-                Text(
-                    text = "Added by ${facility.createdBy}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = TextSecondary
+                Icon(
+                    imageVector = Icons.Default.Directions,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
                 )
-
-                if (facility.updatedBy.isNotBlank()) {
-                    Text(
-                        text = "Last edit by ${facility.updatedBy}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = TextSecondary
-                    )
-                }
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(stringResource(R.string.btn_directions), fontWeight = FontWeight.Bold)
             }
 
-            // Action Buttons Row 1: Get Directions & Edit Facility
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Button(
-                    onClick = { openDirectionsIntent(context, facility) },
-                    modifier = Modifier.weight(1f).height(46.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = DarkTeal),
-                    shape = CircleShape
+            if (onEditFacilityClicked != null) {
+                OutlinedButton(
+                    onClick = onEditFacilityClicked,
+                    modifier = Modifier
+                        .weight(1f)
+                        .defaultMinSize(minHeight = 46.dp),
+                    shape = CircleShape,
+                    border = BorderStroke(1.dp, colors.borderStrong),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = colors.surfaceAccent.copy(alpha = 0.55f),
+                        contentColor = colors.brandPrimary
+                    )
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Directions,
+                        imageVector = Icons.Default.Edit,
                         contentDescription = null,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(16.dp)
                     )
-                    Spacer(modifier = Modifier.size(4.dp))
-                    Text("Directions", fontWeight = FontWeight.Bold)
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(stringResource(R.string.btn_edit), fontWeight = FontWeight.Bold)
                 }
+            }
+        }
 
-                if (onEditFacilityClicked != null) {
-                    OutlinedButton(
-                        onClick = onEditFacilityClicked,
-                        modifier = Modifier.weight(1f).height(46.dp),
-                        shape = CircleShape,
-                        colors = ButtonDefaults.outlinedButtonColors(containerColor = PaleAqua.copy(alpha = 0.5f), contentColor = DarkTeal)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Edit,
-                            contentDescription = null,
-                            tint = DarkTeal,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.size(4.dp))
-                        Text("Edit Facility", fontWeight = FontWeight.Bold)
-                    }
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            if (onReportProblemClicked != null) {
+                OutlinedButton(
+                    onClick = onReportProblemClicked,
+                    modifier = Modifier
+                        .weight(1f, fill = true)
+                        .defaultMinSize(minHeight = 42.dp),
+                    shape = CircleShape,
+                    border = BorderStroke(1.dp, colors.border),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = colors.surfaceTonal,
+                        contentColor = colors.textPrimary
+                    )
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.ReportProblem,
+                        contentDescription = null,
+                        tint = colors.statusWarning,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        stringResource(R.string.btn_report_issue),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
 
-            // Action Buttons Row 2: Report Issue & View Edit History
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                if (onReportProblemClicked != null) {
-                    OutlinedButton(
-                        onClick = onReportProblemClicked,
-                        modifier = Modifier.weight(1f).height(42.dp),
-                        shape = CircleShape,
-                        colors = ButtonDefaults.outlinedButtonColors(containerColor = PaleAqua.copy(alpha = 0.3f), contentColor = DarkTeal)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.ReportProblem,
-                            contentDescription = null,
-                            tint = HeatAmber,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.size(4.dp))
-                        Text("Report Issue", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                    }
-                }
-
-                if (onViewHistoryClicked != null) {
-                    OutlinedButton(
-                        onClick = onViewHistoryClicked,
-                        modifier = Modifier.weight(1f).height(42.dp),
-                        shape = CircleShape,
-                        colors = ButtonDefaults.outlinedButtonColors(containerColor = PaleAqua.copy(alpha = 0.3f), contentColor = DarkTeal)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.History,
-                            contentDescription = null,
-                            tint = DarkTeal,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.size(4.dp))
-                        Text("View History", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                    }
+            if (onViewHistoryClicked != null) {
+                OutlinedButton(
+                    onClick = onViewHistoryClicked,
+                    modifier = Modifier
+                        .weight(1f, fill = true)
+                        .defaultMinSize(minHeight = 42.dp),
+                    shape = CircleShape,
+                    border = BorderStroke(1.dp, colors.border),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = colors.surfaceTonal,
+                        contentColor = colors.brandPrimary
+                    )
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.History,
+                        contentDescription = null,
+                        tint = colors.brandPrimary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        "View History",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
         }
     }
 }
 
+@Composable
+fun CampusFacilityDetailsCard(
+    facility: CampusFacility,
+    onDismiss: (() -> Unit)? = null,
+    onEditFacilityClicked: (() -> Unit)? = null,
+    onReportProblemClicked: (() -> Unit)? = null,
+    onViewHistoryClicked: (() -> Unit)? = null
+) {
+    val colors = HeatHealthTheme.colors
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        border = BorderStroke(1.dp, colors.border),
+        colors = CardDefaults.cardColors(containerColor = colors.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+    ) {
+        CampusFacilityDetailsContent(
+            facility = facility,
+            onDismiss = onDismiss,
+            onEditFacilityClicked = onEditFacilityClicked,
+            onReportProblemClicked = onReportProblemClicked,
+            onViewHistoryClicked = onViewHistoryClicked,
+            modifier = Modifier.padding(20.dp)
+        )
+    }
+}
+
 private fun openDirectionsIntent(context: Context, facility: CampusFacility) {
     if (facility.latitude != null && facility.longitude != null) {
-        val geoUri = Uri.parse("geo:${facility.latitude},${facility.longitude}?q=${facility.latitude},${facility.longitude}(${Uri.encode(facility.name)})")
+        val geoUri = Uri.parse(
+            "geo:${facility.latitude},${facility.longitude}?q=${facility.latitude},${facility.longitude}(${Uri.encode(facility.name)})"
+        )
         val intent = Intent(Intent.ACTION_VIEW, geoUri)
 
         try {

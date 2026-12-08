@@ -4,17 +4,18 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,7 +27,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.HealthAndSafety
@@ -34,7 +36,6 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.ListAlt
 import androidx.compose.material.icons.filled.LocalHospital
 import androidx.compose.material.icons.filled.MedicalServices
-import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Save
@@ -46,9 +47,10 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -71,6 +73,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -80,20 +83,15 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.heathealth.app.R
 import com.heathealth.app.data.model.RiskLevel
+import com.heathealth.app.data.repository.EmergencyContactsData
+import com.heathealth.app.ui.components.HeatHealthCard
+import com.heathealth.app.ui.components.ScreenHeader
 import com.heathealth.app.ui.components.getLocalizedName
-import com.heathealth.app.ui.theme.BorderLight
-import com.heathealth.app.ui.theme.DarkTeal
-import com.heathealth.app.ui.theme.HeatAmber
-import com.heathealth.app.ui.theme.HeatGreen
-import com.heathealth.app.ui.theme.HeatOrange
-import com.heathealth.app.ui.theme.HeatRed
-import com.heathealth.app.ui.theme.LightMint
-import com.heathealth.app.ui.theme.PaleAqua
-import com.heathealth.app.ui.theme.SoftMint
-import com.heathealth.app.ui.theme.SurfaceWhite
-import com.heathealth.app.ui.theme.TextPrimary
-import com.heathealth.app.ui.theme.TextSecondary
+import com.heathealth.app.ui.theme.HeatHealthTheme
+import com.heathealth.app.ui.theme.withTabularNums
+import com.heathealth.app.viewmodel.SafetyCenterUiState
 import com.heathealth.app.viewmodel.SafetyCenterViewModel
+import com.heathealth.app.viewmodel.SafetyChecklistItem
 
 @Composable
 fun SafetyScreen(
@@ -101,6 +99,7 @@ fun SafetyScreen(
     onNavigateToAlerts: () -> Unit = {}
 ) {
     val context = LocalContext.current
+    val colors = HeatHealthTheme.colors
 
     val uiState by viewModel.uiState.collectAsState()
     val checklistItems by viewModel.checklistItems.collectAsState()
@@ -115,11 +114,9 @@ fun SafetyScreen(
         stringResource(R.string.tab_emergency_contacts)
     )
 
-    // Dialer Confirm Dialog state
     var callConfirmNumber by remember { mutableStateOf<String?>(null) }
     var callConfirmName by remember { mutableStateOf<String?>(null) }
 
-    // Edit Contacts state
     var isEditingContacts by remember { mutableStateOf(false) }
     var editCampusName by remember { mutableStateOf(emergencyContacts.campusHealthName) }
     var editCampusPhone by remember { mutableStateOf(emergencyContacts.campusHealthPhone) }
@@ -128,86 +125,32 @@ fun SafetyScreen(
     var editError by remember { mutableStateOf<String?>(null) }
 
     Scaffold(
-        containerColor = SoftMint,
+        containerColor = colors.background,
         topBar = {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(SurfaceWhite)
-                    .padding(top = 16.dp, start = 16.dp, end = 16.dp, bottom = 4.dp),
+                    .background(colors.surface)
+                    .padding(top = 14.dp, start = 16.dp, end = 16.dp, bottom = 2.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(44.dp)
-                                .clip(CircleShape)
-                                .background(PaleAqua),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.HealthAndSafety,
-                                contentDescription = "Safety Center",
-                                tint = DarkTeal,
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
+                ScreenHeader(
+                    title = stringResource(R.string.student_heat_safety_center),
+                    subtitle = stringResource(R.string.student_heat_safety_center_sub),
+                    icon = Icons.Default.HealthAndSafety,
+                    onNavigateToAlerts = onNavigateToAlerts
+                )
 
-                        Column {
-                            Text(
-                                text = stringResource(R.string.student_heat_safety_center),
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = TextPrimary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = stringResource(R.string.student_heat_safety_center_sub),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = TextSecondary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-
-                    IconButton(
-                        onClick = onNavigateToAlerts,
-                        modifier = Modifier
-                            .size(42.dp)
-                            .clip(CircleShape)
-                            .background(PaleAqua)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.NotificationsActive,
-                            contentDescription = stringResource(R.string.smart_heat_alerts),
-                            tint = DarkTeal,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-
-                // Scrollable Tab Row with 16dp edge padding
                 ScrollableTabRow(
                     selectedTabIndex = selectedTabIndex,
-                    containerColor = SurfaceWhite,
-                    contentColor = DarkTeal,
-                    edgePadding = 16.dp,
+                    containerColor = colors.surface,
+                    contentColor = colors.brandPrimary,
+                    edgePadding = 8.dp,
                     indicator = { tabPositions ->
                         if (selectedTabIndex < tabPositions.size) {
                             TabRowDefaults.SecondaryIndicator(
                                 modifier = Modifier.tabIndicatorOffset(tabPositions[selectedTabIndex]),
-                                color = DarkTeal
+                                color = colors.brandPrimary
                             )
                         }
                     }
@@ -221,7 +164,7 @@ fun SafetyScreen(
                                     text = title,
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = if (selectedTabIndex == index) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (selectedTabIndex == index) DarkTeal else TextSecondary,
+                                    color = if (selectedTabIndex == index) colors.brandPrimary else colors.textSecondary,
                                     modifier = Modifier.padding(vertical = 4.dp),
                                     maxLines = 1
                                 )
@@ -244,7 +187,6 @@ fun SafetyScreen(
                 0 -> SafetyOverviewTabContent(
                     completedChecklistCount = checklistItems.count { it.isCompleted },
                     totalChecklistCount = checklistItems.size,
-                    riskLevel = uiState.guidance.riskLevel,
                     campusPhoneConfigured = emergencyContacts.campusHealthPhone.isNotEmpty(),
                     onSelectTab = { selectedTabIndex = it }
                 )
@@ -304,22 +246,22 @@ fun SafetyScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(14.dp))
         }
     }
 
-    // Call Confirmation Dialog
     if (callConfirmNumber != null) {
         AlertDialog(
             onDismissRequest = { callConfirmNumber = null },
             shape = RoundedCornerShape(28.dp),
-            containerColor = SurfaceWhite,
-            icon = { Icon(imageVector = Icons.Default.Phone, contentDescription = null, tint = DarkTeal) },
-            title = { Text(text = "Confirm Phone Call", fontWeight = FontWeight.Bold) },
+            containerColor = colors.surface,
+            icon = { Icon(imageVector = Icons.Default.Phone, contentDescription = null, tint = colors.brandPrimary) },
+            title = { Text(text = "Confirm Phone Call", fontWeight = FontWeight.Bold, color = colors.textPrimary) },
             text = {
                 Text(
                     text = "Do you want to launch dialer to call ${callConfirmName ?: "Contact"} at $callConfirmNumber?",
-                    style = MaterialTheme.typography.bodyMedium
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.textSecondary
                 )
             },
             confirmButton = {
@@ -339,15 +281,15 @@ fun SafetyScreen(
                             }
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = DarkTeal),
+                    colors = ButtonDefaults.buttonColors(containerColor = colors.brandPrimary, contentColor = colors.onBrandPrimary),
                     shape = CircleShape
                 ) {
-                    Text(text = "Call Now", color = SurfaceWhite, fontWeight = FontWeight.Bold)
+                    Text(text = "Call Now", fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { callConfirmNumber = null }) {
-                    Text(text = "Cancel", color = TextSecondary, fontWeight = FontWeight.Bold)
+                    Text(text = stringResource(R.string.btn_cancel), color = colors.textSecondary, fontWeight = FontWeight.Bold)
                 }
             }
         )
@@ -358,60 +300,54 @@ fun SafetyScreen(
 private fun SafetyOverviewTabContent(
     completedChecklistCount: Int,
     totalChecklistCount: Int,
-    riskLevel: RiskLevel,
     campusPhoneConfigured: Boolean,
     onSelectTab: (Int) -> Unit
 ) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
+    val colors = HeatHealthTheme.colors
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text(
             text = "Student Health & Safety Features",
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
-            color = TextPrimary
+            color = colors.textPrimary
         )
 
-        // Sub-Screen 1 Card: Safety Guidance & Precautions
         SafetyFeatureSummaryCard(
-            title = "Safety Guidance & Precautions",
+            title = stringResource(R.string.tab_safety_guidance),
             subtitle = "Personalized Protocols",
-            description = "Contextual heat precautions tailored for student activity (commutes, sports, outdoor classes).",
-            statusBadge = "Active Guidance",
-            statusColor = DarkTeal,
+            description = "Contextual heat precautions tailored for commutes, sports, and outdoor classes.",
+            statusBadge = stringResource(R.string.live_prediction_badge),
+            statusColor = colors.brandPrimary,
             icon = Icons.Default.HealthAndSafety,
             onClick = { onSelectTab(1) }
         )
 
-        // Sub-Screen 2 Card: Daily Safety Checklist
         SafetyFeatureSummaryCard(
-            title = "Daily Safety Checklist",
+            title = stringResource(R.string.tab_daily_checklist),
             subtitle = "Daily Health Actions",
-            description = "Track essential daily precautions including hydration, sunscreen, and shaded breaks.",
-            statusBadge = "$completedChecklistCount of $totalChecklistCount Completed",
-            statusColor = HeatGreen,
+            description = "Track daily precautions including hydration, sunscreen, and shaded breaks.",
+            statusBadge = "$completedChecklistCount / $totalChecklistCount",
+            statusColor = colors.statusSuccess,
             icon = Icons.Default.ListAlt,
             onClick = { onSelectTab(2) }
         )
 
-        // Sub-Screen 3 Card: Heat Illness First Aid
         SafetyFeatureSummaryCard(
-            title = "Heat Illness First Aid Guide",
+            title = stringResource(R.string.tab_first_aid),
             subtitle = "Emergency Medical Protocols",
-            description = "Immediate first-aid instructions for heat exhaustion and heatstroke medical emergencies.",
-            statusBadge = "Emergency Protocols",
-            statusColor = HeatAmber,
+            description = "Immediate first-aid instructions for heat exhaustion and heatstroke emergencies.",
+            statusBadge = stringResource(R.string.offline_protocols_badge),
+            statusColor = colors.statusWarning,
             icon = Icons.Default.MedicalServices,
             onClick = { onSelectTab(3) }
         )
 
-        // Sub-Screen 4 Card: Emergency Contacts & Hotlines
         SafetyFeatureSummaryCard(
-            title = "Emergency Contacts & Hotlines",
+            title = stringResource(R.string.tab_emergency_contacts),
             subtitle = "Instant Support Dialer",
-            description = "Quick dialer access to campus medical center, trusted contacts, and national 112 helpline.",
-            statusBadge = if (campusPhoneConfigured) "Configured" else "Setup Required",
-            statusColor = if (campusPhoneConfigured) DarkTeal else HeatOrange,
+            description = "Quick dialer access to campus medical center, trusted contacts, and 112 helpline.",
+            statusBadge = if (campusPhoneConfigured) "Configured" else "Setup Needed",
+            statusColor = if (campusPhoneConfigured) colors.brandPrimary else colors.riskPalette(RiskLevel.HIGH).accent,
             icon = Icons.Default.Phone,
             onClick = { onSelectTab(4) }
         )
@@ -428,20 +364,20 @@ private fun SafetyFeatureSummaryCard(
     icon: ImageVector,
     onClick: () -> Unit
 ) {
+    val colors = HeatHealthTheme.colors
     Card(
         onClick = onClick,
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(1.dp, BorderLight, RoundedCornerShape(24.dp)),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        border = BorderStroke(1.dp, colors.border),
+        colors = CardDefaults.cardColors(containerColor = colors.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -455,81 +391,36 @@ private fun SafetyFeatureSummaryCard(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(38.dp)
-                            .clip(CircleShape)
-                            .background(PaleAqua),
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(13.dp))
+                            .background(colors.surfaceAccent),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = icon,
-                            contentDescription = null,
-                            tint = DarkTeal,
-                            modifier = Modifier.size(20.dp)
-                        )
+                        Icon(imageVector = icon, contentDescription = null, tint = colors.brandPrimary, modifier = Modifier.size(20.dp))
                     }
 
                     Column {
-                        Text(
-                            text = title,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = TextPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = subtitle,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = TextSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        Text(text = title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = colors.textPrimary)
+                        Text(text = subtitle, style = MaterialTheme.typography.labelSmall, color = colors.textSecondary)
                     }
                 }
 
                 Box(
                     modifier = Modifier
                         .clip(CircleShape)
-                        .background(statusColor.copy(alpha = 0.12f))
+                        .background(statusColor.copy(alpha = 0.14f))
                         .padding(horizontal = 10.dp, vertical = 5.dp)
                 ) {
-                    Text(
-                        text = statusBadge,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = statusColor,
-                        maxLines = 1
-                    )
+                    Text(text = statusBadge, style = MaterialTheme.typography.labelSmall.withTabularNums(), fontWeight = FontWeight.Bold, color = statusColor)
                 }
             }
 
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodyMedium,
-                color = TextSecondary
-            )
+            Text(text = description, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text(
-                        text = "Open Feature",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = DarkTeal
-                    )
-                    Icon(
-                        imageVector = Icons.Default.ArrowForward,
-                        contentDescription = null,
-                        tint = DarkTeal,
-                        modifier = Modifier.size(16.dp)
-                    )
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(text = stringResource(R.string.btn_view), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = colors.brandPrimary)
+                    Icon(imageVector = Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = colors.brandPrimary, modifier = Modifier.size(16.dp))
                 }
             }
         }
@@ -539,30 +430,26 @@ private fun SafetyFeatureSummaryCard(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SafetyGuidanceTabContent(
-    uiState: com.heathealth.app.viewmodel.SafetyCenterUiState,
+    uiState: SafetyCenterUiState,
     onSelectProfile: (String) -> Unit
 ) {
-    val profiles = listOf("Campus Commuter", "Student Athlete", "Outdoor Class", "Regular Student")
+    val colors = HeatHealthTheme.colors
+    val profiles = listOf(
+        "Campus Commuter" to R.string.profile_commuter,
+        "Student Athlete" to R.string.profile_athlete,
+        "Outdoor Class" to R.string.profile_outdoor_class,
+        "Regular Student" to R.string.profile_regular
+    )
+    val palette = colors.riskPalette(uiState.guidance.riskLevel)
 
-    // Live / Cached Heat Risk Banner
     Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(1.dp, BorderLight, RoundedCornerShape(24.dp)),
+        modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (uiState.isLiveRiskAvailable) {
-                getRiskColor(uiState.guidance.riskLevel).copy(alpha = 0.10f)
-            } else {
-                LightMint
-            }
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        border = BorderStroke(1.dp, if (uiState.isLiveRiskAvailable) palette.border else colors.border),
+        colors = CardDefaults.cardColors(containerColor = if (uiState.isLiveRiskAvailable) palette.cardBg else colors.surfaceTonal)
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(20.dp),
+            modifier = Modifier.fillMaxWidth().padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
@@ -578,54 +465,46 @@ private fun SafetyGuidanceTabContent(
                     Icon(
                         imageVector = if (uiState.isLiveRiskAvailable) Icons.Default.Warning else Icons.Default.Info,
                         contentDescription = null,
-                        tint = if (uiState.isLiveRiskAvailable) getRiskColor(uiState.guidance.riskLevel) else TextSecondary,
+                        tint = if (uiState.isLiveRiskAvailable) palette.accent else colors.textSecondary,
                         modifier = Modifier.size(20.dp)
                     )
                     Text(
                         text = if (uiState.isLiveRiskAvailable) {
-                            "Risk Level: ${uiState.guidance.riskLevel.getLocalizedName()}"
+                            stringResource(R.string.live_risk_label, uiState.guidance.riskLevel.getLocalizedName())
                         } else {
-                            "Heat-Safety Guidance"
+                            stringResource(R.string.offline_heat_safety_guidance)
                         },
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = TextPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        color = colors.textPrimary
                     )
                 }
 
                 Box(
                     modifier = Modifier
                         .clip(CircleShape)
-                        .background(if (uiState.isLiveRiskAvailable) getRiskColor(uiState.guidance.riskLevel) else DarkTeal)
+                        .background(if (uiState.isLiveRiskAvailable) palette.badgeBg else colors.surfaceAccent)
                         .padding(horizontal = 10.dp, vertical = 5.dp)
                 ) {
                     Text(
-                        text = if (uiState.isLiveRiskAvailable) "Active Guidance" else "Safety Protocols",
+                        text = if (uiState.isLiveRiskAvailable) stringResource(R.string.live_prediction_badge) else stringResource(R.string.offline_protocols_badge),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = SurfaceWhite,
-                        maxLines = 1
+                        color = if (uiState.isLiveRiskAvailable) palette.onBadge else colors.brandPrimary
                     )
                 }
             }
 
-            Text(
-                text = uiState.guidance.overviewMessage,
-                style = MaterialTheme.typography.bodyMedium,
-                color = TextPrimary
-            )
+            Text(text = uiState.guidance.overviewMessage, style = MaterialTheme.typography.bodyMedium, color = colors.textPrimary)
         }
     }
 
-    // Profile Context Selection Header & FlowRow Chips
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
-            text = "Select Student Activity Context:",
-            style = MaterialTheme.typography.titleLarge,
+            text = stringResource(R.string.select_student_profile_context),
+            style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
-            color = TextPrimary
+            color = colors.textPrimary
         )
 
         FlowRow(
@@ -633,74 +512,59 @@ private fun SafetyGuidanceTabContent(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
-            profiles.forEach { prof ->
-                val isSelected = prof == uiState.selectedProfile
-                Box(
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(if (isSelected) DarkTeal else PaleAqua)
-                        .clickable { onSelectProfile(prof) }
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = prof,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = if (isSelected) SurfaceWhite else DarkTeal
+            profiles.forEach { (canonicalName, labelResId) ->
+                val isSelected = canonicalName == uiState.selectedProfile
+                FilterChip(
+                    selected = isSelected,
+                    onClick = { onSelectProfile(canonicalName) },
+                    label = {
+                        Text(
+                            text = stringResource(labelResId),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                        )
+                    },
+                    leadingIcon = if (isSelected) {
+                        { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                    } else null,
+                    shape = CircleShape,
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = colors.brandPrimary,
+                        selectedLabelColor = colors.onBrandPrimary,
+                        selectedLeadingIconColor = colors.onBrandPrimary,
+                        containerColor = colors.surface,
+                        labelColor = colors.textPrimary
                     )
-                }
+                )
             }
         }
     }
 
     Text(
-        text = "Tailored Activity Protocols",
+        text = stringResource(R.string.tailored_activity_protocols),
         style = MaterialTheme.typography.titleLarge,
         fontWeight = FontWeight.Bold,
-        color = TextPrimary
+        color = colors.textPrimary
     )
 
     uiState.guidance.activityGuidances.forEach { act ->
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(1.dp, BorderLight, RoundedCornerShape(20.dp)),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-        ) {
+        HeatHealthCard(containerColor = colors.surface, cornerRadius = 22.dp) {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(18.dp),
+                modifier = Modifier.fillMaxWidth().padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Box(
-                        modifier = Modifier.size(32.dp).clip(CircleShape).background(PaleAqua),
+                        modifier = Modifier.size(34.dp).clip(CircleShape).background(colors.surfaceAccent),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Person,
-                            contentDescription = null,
-                            tint = DarkTeal,
-                            modifier = Modifier.size(18.dp)
-                        )
+                        Icon(imageVector = Icons.Default.Person, contentDescription = null, tint = colors.brandPrimary, modifier = Modifier.size(18.dp))
                     }
-                    Text(
-                        text = act.activityName,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = TextPrimary
-                    )
+                    Text(text = act.activityName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = colors.textPrimary)
                 }
 
-                SafetyBulletItem("Recommended Action", act.recommendedAction)
-                SafetyBulletItem("Hydration Tip", act.hydrationTip)
+                SafetyBulletItem(stringResource(R.string.recommended_action), act.recommendedAction)
+                SafetyBulletItem(stringResource(R.string.hydration_tip), act.hydrationTip)
             }
         }
     }
@@ -708,25 +572,17 @@ private fun SafetyGuidanceTabContent(
 
 @Composable
 private fun DailyChecklistTabContent(
-    items: List<com.heathealth.app.viewmodel.SafetyChecklistItem>,
+    items: List<SafetyChecklistItem>,
     onToggleItem: (String, Boolean) -> Unit
 ) {
+    val colors = HeatHealthTheme.colors
     val completedCount = items.count { it.isCompleted }
     val totalCount = items.size
     val progressFraction = if (totalCount > 0) completedCount.toFloat() / totalCount else 0f
 
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(1.dp, BorderLight, RoundedCornerShape(24.dp)),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-    ) {
+    HeatHealthCard(containerColor = colors.surface) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(20.dp),
+            modifier = Modifier.fillMaxWidth().padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
@@ -740,91 +596,69 @@ private fun DailyChecklistTabContent(
                     modifier = Modifier.weight(1f).padding(end = 8.dp)
                 ) {
                     Box(
-                        modifier = Modifier.size(36.dp).clip(CircleShape).background(PaleAqua),
+                        modifier = Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(colors.surfaceAccent),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(imageVector = Icons.Default.ListAlt, contentDescription = null, tint = DarkTeal, modifier = Modifier.size(20.dp))
+                        Icon(imageVector = Icons.Default.ListAlt, contentDescription = null, tint = colors.brandPrimary, modifier = Modifier.size(20.dp))
                     }
                     Text(
-                        text = "Today's Safety Actions",
-                        style = MaterialTheme.typography.titleLarge,
+                        text = stringResource(R.string.todays_safety_actions),
+                        style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = TextPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        color = colors.textPrimary
                     )
                 }
 
                 Text(
-                    text = "$completedCount of $totalCount completed",
-                    style = MaterialTheme.typography.titleSmall,
+                    text = "$completedCount / $totalCount",
+                    style = MaterialTheme.typography.titleSmall.withTabularNums(),
                     fontWeight = FontWeight.Bold,
-                    color = DarkTeal,
-                    maxLines = 1
+                    color = colors.brandPrimary
                 )
             }
 
             LinearProgressIndicator(
                 progress = { progressFraction },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(10.dp)
-                    .clip(CircleShape),
-                color = DarkTeal,
-                trackColor = PaleAqua
+                modifier = Modifier.fillMaxWidth().height(10.dp).clip(CircleShape),
+                color = colors.brandPrimary,
+                trackColor = colors.surfaceAccent,
+                strokeCap = StrokeCap.Round
             )
 
             Text(
-                text = "Progress is saved automatically on your device and resets each local calendar day at midnight.",
+                text = stringResource(R.string.checklist_progress_notice),
                 style = MaterialTheme.typography.labelSmall,
-                color = TextSecondary
+                color = colors.textSecondary
             )
         }
     }
 
     Text(
-        text = "Practical Safety Checklist:",
-        style = MaterialTheme.typography.titleLarge,
+        text = stringResource(R.string.practical_safety_checklist),
+        style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.Bold,
-        color = TextPrimary
+        color = colors.textPrimary
     )
 
     items.forEach { item ->
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(1.dp, BorderLight, RoundedCornerShape(18.dp)),
-            shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = if (item.isCompleted) PaleAqua.copy(alpha = 0.5f) else SurfaceWhite
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        HeatHealthCard(
+            containerColor = if (item.isCompleted) colors.surfaceAccent.copy(alpha = 0.5f) else colors.surface,
+            cornerRadius = 20.dp
         ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(14.dp),
+                modifier = Modifier.fillMaxWidth().padding(14.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Checkbox(
                     checked = item.isCompleted,
                     onCheckedChange = { isChecked -> onToggleItem(item.id, isChecked) },
-                    colors = CheckboxDefaults.colors(checkedColor = DarkTeal)
+                    colors = CheckboxDefaults.colors(checkedColor = colors.brandPrimary)
                 )
 
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = item.title,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = TextPrimary
-                    )
-                    Text(
-                        text = item.description,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary
-                    )
+                    Text(text = item.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = colors.textPrimary)
+                    Text(text = item.description, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
                 }
             }
         }
@@ -835,157 +669,107 @@ private fun DailyChecklistTabContent(
 private fun FirstAidTabContent(
     onTriggerEmergencyCall: (String, String) -> Unit
 ) {
-    // Critical Medical Warning Box
+    val colors = HeatHealthTheme.colors
+    val dangerPalette = colors.riskPalette(RiskLevel.VERY_HIGH)
+
     Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(2.dp, HeatRed, RoundedCornerShape(24.dp)),
+        modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = HeatRed.copy(alpha = 0.10f)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        border = BorderStroke(2.dp, colors.statusDanger),
+        colors = CardDefaults.cardColors(containerColor = dangerPalette.cardBg)
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(20.dp),
+            modifier = Modifier.fillMaxWidth().padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(
-                    modifier = Modifier.size(36.dp).clip(CircleShape).background(HeatRed.copy(alpha = 0.2f)),
+                    modifier = Modifier.size(38.dp).clip(CircleShape).background(dangerPalette.badgeBg),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(imageVector = Icons.Default.Warning, contentDescription = null, tint = HeatRed, modifier = Modifier.size(20.dp))
+                    Icon(imageVector = Icons.Default.Warning, contentDescription = null, tint = colors.statusDanger, modifier = Modifier.size(20.dp))
                 }
                 Text(
-                    text = "CRITICAL MEDICAL EMERGENCY NOTICE",
+                    text = stringResource(R.string.critical_medical_emergency_notice),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = HeatRed
+                    color = dangerPalette.onBadge
                 )
             }
 
             Text(
-                text = "Suspected heatstroke is a life-threatening medical emergency! Seek immediate emergency medical assistance. Do NOT wait for symptoms to improve or rely on this app for treatment.",
+                text = stringResource(R.string.heatstroke_emergency_warning),
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Medium,
-                color = TextPrimary
+                color = colors.textPrimary
             )
 
             Button(
                 onClick = { onTriggerEmergencyCall("National Emergency Helpline", "112") },
-                colors = ButtonDefaults.buttonColors(containerColor = HeatRed),
+                colors = ButtonDefaults.buttonColors(containerColor = colors.statusDanger, contentColor = Color.White),
                 shape = CircleShape,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp)
+                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
+                modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 50.dp)
             ) {
-                Icon(imageVector = Icons.Default.Phone, contentDescription = null, tint = SurfaceWhite, modifier = Modifier.size(18.dp))
+                Icon(imageVector = Icons.Default.Phone, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(text = "Call Emergency Helpline (112 / 108)", color = SurfaceWhite, fontWeight = FontWeight.Bold)
+                Text(text = stringResource(R.string.btn_call_emergency_helpline), fontWeight = FontWeight.Bold)
             }
         }
     }
 
-    // Heat Exhaustion Protocol
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(1.dp, BorderLight, RoundedCornerShape(24.dp)),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-    ) {
+    HeatHealthCard(containerColor = colors.surface) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(20.dp),
+            modifier = Modifier.fillMaxWidth().padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(
-                    modifier = Modifier.size(36.dp).clip(CircleShape).background(HeatAmber.copy(alpha = 0.15f)),
+                    modifier = Modifier.size(36.dp).clip(CircleShape).background(colors.statusWarning.copy(alpha = 0.16f)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(imageVector = Icons.Default.MedicalServices, contentDescription = null, tint = HeatAmber, modifier = Modifier.size(20.dp))
+                    Icon(imageVector = Icons.Default.MedicalServices, contentDescription = null, tint = colors.statusWarning, modifier = Modifier.size(20.dp))
                 }
-                Text(text = "Heat Exhaustion (Early Warning Stage)", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = TextPrimary)
+                Text(text = stringResource(R.string.heat_exhaustion_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = colors.textPrimary)
             }
 
-            Text(
-                text = "Warning Signs: Heavy sweating, dizziness, headache, nausea, rapid pulse, muscle cramps, weakness, or feeling faint.",
-                style = MaterialTheme.typography.bodySmall,
-                color = TextPrimary
-            )
+            Text(text = stringResource(R.string.heat_exhaustion_warning_signs), style = MaterialTheme.typography.bodySmall, color = colors.textPrimary)
+            Text(text = stringResource(R.string.immediate_first_aid_actions), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = colors.statusWarning)
 
-            Text(
-                text = "Immediate First-Aid Actions:",
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                color = HeatAmber
-            )
             SafetyBulletItem("Environment", "Move immediately to a cool, shaded, or air-conditioned space.")
             SafetyBulletItem("Hydration", "Sip cool water or electrolyte drinks slowly.")
             SafetyBulletItem("Cooling", "Loosen tight clothing and apply cool, damp cloths to forehead and neck.")
         }
     }
 
-    // Heatstroke Emergency Protocol
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(1.dp, BorderLight, RoundedCornerShape(24.dp)),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-    ) {
+    HeatHealthCard(containerColor = colors.surface) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(20.dp),
+            modifier = Modifier.fillMaxWidth().padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(
-                    modifier = Modifier.size(36.dp).clip(CircleShape).background(HeatRed.copy(alpha = 0.15f)),
+                    modifier = Modifier.size(36.dp).clip(CircleShape).background(colors.statusDanger.copy(alpha = 0.16f)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(imageVector = Icons.Default.LocalHospital, contentDescription = null, tint = HeatRed, modifier = Modifier.size(20.dp))
+                    Icon(imageVector = Icons.Default.LocalHospital, contentDescription = null, tint = colors.statusDanger, modifier = Modifier.size(20.dp))
                 }
-                Text(text = "Suspected Heatstroke (Medical Emergency)", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = TextPrimary)
+                Text(text = stringResource(R.string.heatstroke_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = colors.textPrimary)
             }
 
-            Text(
-                text = "Warning Signs: High body temperature (>40°C / 104°F), confusion, altered mental state, slurred speech, unconsciousness, hot dry skin or heavy sweating, vomiting, or seizures.",
-                style = MaterialTheme.typography.bodySmall,
-                color = TextPrimary
-            )
+            Text(text = stringResource(R.string.heatstroke_warning_signs), style = MaterialTheme.typography.bodySmall, color = colors.textPrimary)
+            Text(text = stringResource(R.string.immediate_cooling_protocols), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = colors.statusDanger)
 
-            Text(
-                text = "Immediate Cooling Protocols:",
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                color = HeatRed
-            )
             SafetyBulletItem("Call Help", "Call emergency services (112 / 108) or campus medical triage right away.")
             SafetyBulletItem("Cool Body", "Move person to shade and cool rapidly with cool water, wet towels, ice packs, or aggressive fanning.")
-            SafetyBulletItem("SAFETY WARNING", "Do NOT give fluids (water or drinks) to anyone who is confused, unconscious, having seizures, or unable to swallow safely.")
+            SafetyBulletItem("SAFETY WARNING", "Do NOT give fluids to anyone who is confused, unconscious, having seizures, or unable to swallow safely.")
         }
     }
 }
 
 @Composable
 private fun EmergencyContactsTabContent(
-    contacts: com.heathealth.app.data.repository.EmergencyContactsData,
+    contacts: EmergencyContactsData,
     isEditing: Boolean,
     editCampusName: String,
     editCampusPhone: String,
@@ -1001,82 +785,38 @@ private fun EmergencyContactsTabContent(
     onCancelEdit: () -> Unit,
     onCallRequested: (String, String) -> Unit
 ) {
+    val colors = HeatHealthTheme.colors
     if (isEditing) {
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(1.dp, BorderLight, RoundedCornerShape(24.dp)),
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-        ) {
+        HeatHealthCard(containerColor = colors.surface) {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(20.dp),
+                modifier = Modifier.fillMaxWidth().padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Text(text = "Configure Emergency Contacts", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = TextPrimary)
+                Text(text = "Configure Emergency Contacts", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = colors.textPrimary)
 
                 if (editError != null) {
-                    Text(text = editError, style = MaterialTheme.typography.bodySmall, color = HeatRed, fontWeight = FontWeight.Bold)
+                    Text(text = editError, style = MaterialTheme.typography.bodySmall, color = colors.statusDanger, fontWeight = FontWeight.Bold)
                 }
 
-                OutlinedTextField(
-                    value = editCampusName,
-                    onValueChange = onCampusNameChange,
-                    label = { Text("Campus Health Center Name") },
-                    placeholder = { Text("e.g. Campus Health Center") },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp)
-                )
+                OutlinedTextField(value = editCampusName, onValueChange = onCampusNameChange, label = { Text("Campus Health Center Name") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp))
+                OutlinedTextField(value = editCampusPhone, onValueChange = onCampusPhoneChange, label = { Text("Campus Health Phone") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp))
+                HorizontalDivider(color = colors.border)
+                OutlinedTextField(value = editPersonalName, onValueChange = onPersonalNameChange, label = { Text("Trusted Personal Contact Name") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp))
+                OutlinedTextField(value = editPersonalPhone, onValueChange = onPersonalPhoneChange, label = { Text("Trusted Personal Phone") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp))
 
-                OutlinedTextField(
-                    value = editCampusPhone,
-                    onValueChange = onCampusPhoneChange,
-                    label = { Text("Campus Health Phone") },
-                    placeholder = { Text("e.g. +91 80 1234 5678") },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp)
-                )
-
-                HorizontalDivider(color = BorderLight)
-
-                OutlinedTextField(
-                    value = editPersonalName,
-                    onValueChange = onPersonalNameChange,
-                    label = { Text("Trusted Personal Contact Name") },
-                    placeholder = { Text("e.g. Warden / Parent / Friend") },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp)
-                )
-
-                OutlinedTextField(
-                    value = editPersonalPhone,
-                    onValueChange = onPersonalPhoneChange,
-                    label = { Text("Trusted Personal Phone") },
-                    placeholder = { Text("e.g. +91 98765 43210") },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp)
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = onCancelEdit) {
-                        Text(text = "Cancel", color = TextSecondary, fontWeight = FontWeight.Bold)
+                        Text(text = stringResource(R.string.btn_cancel), color = colors.textSecondary, fontWeight = FontWeight.Bold)
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Button(
                         onClick = onSave,
-                        colors = ButtonDefaults.buttonColors(containerColor = DarkTeal),
+                        colors = ButtonDefaults.buttonColors(containerColor = colors.brandPrimary, contentColor = colors.onBrandPrimary),
                         shape = CircleShape
                     ) {
-                        Icon(imageVector = Icons.Default.Save, contentDescription = null, tint = SurfaceWhite, modifier = Modifier.size(18.dp))
+                        Icon(imageVector = Icons.Default.Save, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text(text = "Save Contacts", color = SurfaceWhite, fontWeight = FontWeight.Bold)
+                        Text(text = stringResource(R.string.btn_save), fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -1091,45 +831,43 @@ private fun EmergencyContactsTabContent(
                 text = "Emergency Support Numbers",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
-                color = TextPrimary
+                color = colors.textPrimary,
+                modifier = Modifier.weight(1f)
             )
             OutlinedButton(
                 onClick = onStartEdit,
                 shape = CircleShape,
-                colors = ButtonDefaults.outlinedButtonColors(containerColor = PaleAqua, contentColor = DarkTeal)
+                colors = ButtonDefaults.outlinedButtonColors(containerColor = colors.surfaceAccent, contentColor = colors.brandPrimary)
             ) {
-                Icon(imageVector = Icons.Default.Edit, contentDescription = null, tint = DarkTeal, modifier = Modifier.size(16.dp))
+                Icon(imageVector = Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(4.dp))
-                Text(text = "Edit", color = DarkTeal, fontWeight = FontWeight.Bold)
+                Text(text = stringResource(R.string.btn_edit), fontWeight = FontWeight.Bold)
             }
         }
 
-        // Campus Health Center Contact Card
         ContactCardItem(
             title = if (contacts.campusHealthName.isNotEmpty()) contacts.campusHealthName else "Campus Health Center",
-            phoneNumber = if (contacts.campusHealthPhone.isNotEmpty()) contacts.campusHealthPhone else "Not Configured (Tap Edit to set)",
+            phoneNumber = if (contacts.campusHealthPhone.isNotEmpty()) contacts.campusHealthPhone else "Not Configured (Tap Edit)",
             category = "Campus Medical Facility",
-            color = DarkTeal,
+            color = colors.brandPrimary,
             isConfigured = contacts.campusHealthPhone.isNotEmpty(),
             onCall = { onCallRequested(contacts.campusHealthName, contacts.campusHealthPhone) }
         )
 
-        // Trusted Personal Contact Card
         ContactCardItem(
             title = if (contacts.personalContactName.isNotEmpty()) contacts.personalContactName else "Trusted Personal Contact",
-            phoneNumber = if (contacts.personalContactPhone.isNotEmpty()) contacts.personalContactPhone else "Not Configured (Tap Edit to set)",
+            phoneNumber = if (contacts.personalContactPhone.isNotEmpty()) contacts.personalContactPhone else "Not Configured (Tap Edit)",
             category = "Personal Emergency Contact",
-            color = HeatOrange,
+            color = colors.riskPalette(RiskLevel.HIGH).accent,
             isConfigured = contacts.personalContactPhone.isNotEmpty(),
             onCall = { onCallRequested(contacts.personalContactName, contacts.personalContactPhone) }
         )
 
-        // Official Emergency Helpline Card
         ContactCardItem(
             title = contacts.publicHelplineName,
             phoneNumber = contacts.publicHelplinePhone,
             category = "Regional Public Emergency Services",
-            color = HeatRed,
+            color = colors.statusDanger,
             isOfficial = true,
             isConfigured = true,
             onCall = { onCallRequested(contacts.publicHelplineName, contacts.publicHelplinePhone) }
@@ -1148,21 +886,12 @@ private fun ContactCardItem(
     isConfigured: Boolean = true,
     onCall: () -> Unit
 ) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(1.dp, BorderLight, RoundedCornerShape(24.dp)),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-    ) {
+    val colors = HeatHealthTheme.colors
+    HeatHealthCard(containerColor = colors.surface) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(20.dp),
+            modifier = Modifier.fillMaxWidth().padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Badges FlowRow
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -1170,15 +899,10 @@ private fun ContactCardItem(
                 Box(
                     modifier = Modifier
                         .clip(CircleShape)
-                        .background(color.copy(alpha = 0.12f))
+                        .background(color.copy(alpha = 0.14f))
                         .padding(horizontal = 10.dp, vertical = 4.dp)
                 ) {
-                    Text(
-                        text = category,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = color
-                    )
+                    Text(text = category, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = color)
                 }
 
                 if (isOfficial) {
@@ -1188,39 +912,22 @@ private fun ContactCardItem(
                             .background(color)
                             .padding(horizontal = 10.dp, vertical = 4.dp)
                     ) {
-                        Text(
-                            text = "PUBLIC HELPLINE",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = SurfaceWhite
-                        )
+                        Text(text = "PUBLIC HELPLINE", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = Color.White)
                     }
                 }
             }
 
-            // Title, Phone & Call Button Row
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(end = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = TextPrimary
-                    )
-
+                Column(modifier = Modifier.weight(1f).padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(text = title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = colors.textPrimary)
                     Text(
                         text = phoneNumber,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = if (isConfigured) TextSecondary else HeatOrange,
+                        style = MaterialTheme.typography.bodyMedium.withTabularNums(),
+                        color = if (isConfigured) colors.textSecondary else colors.riskPalette(RiskLevel.HIGH).accent,
                         fontWeight = if (isConfigured) FontWeight.Medium else FontWeight.Bold
                     )
                 }
@@ -1228,26 +935,17 @@ private fun ContactCardItem(
                 Button(
                     onClick = onCall,
                     enabled = isConfigured,
-                    modifier = Modifier.height(44.dp),
+                    modifier = Modifier.defaultMinSize(minHeight = 44.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = color,
-                        disabledContainerColor = Color.LightGray
+                        contentColor = Color.White,
+                        disabledContainerColor = colors.border
                     ),
                     shape = CircleShape
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Phone,
-                        contentDescription = "Call $title",
-                        tint = SurfaceWhite,
-                        modifier = Modifier.size(16.dp)
-                    )
+                    Icon(imageVector = Icons.Default.Phone, contentDescription = "Call $title", modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "Call",
-                        color = SurfaceWhite,
-                        fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.labelLarge
-                    )
+                    Text(text = "Call", fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -1256,6 +954,7 @@ private fun ContactCardItem(
 
 @Composable
 private fun SafetyBulletItem(label: String, text: String) {
+    val colors = HeatHealthTheme.colors
     Row(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.Top,
@@ -1263,41 +962,22 @@ private fun SafetyBulletItem(label: String, text: String) {
     ) {
         Box(
             modifier = Modifier
-                .size(20.dp)
+                .size(22.dp)
                 .clip(CircleShape)
-                .background(PaleAqua),
+                .background(colors.surfaceAccent),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.Default.CheckCircle,
                 contentDescription = null,
-                tint = DarkTeal,
+                tint = colors.brandPrimary,
                 modifier = Modifier.size(14.dp)
             )
         }
         Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                color = DarkTeal
-            )
+            Text(text = label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = colors.brandPrimary)
             Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = text,
-                style = MaterialTheme.typography.bodyMedium,
-                color = TextPrimary
-            )
+            Text(text = text, style = MaterialTheme.typography.bodyMedium, color = colors.textPrimary)
         }
-    }
-}
-
-private fun getRiskColor(level: RiskLevel): Color {
-    return when (level) {
-        RiskLevel.LOW -> HeatGreen
-        RiskLevel.MODERATE -> HeatAmber
-        RiskLevel.HIGH -> HeatOrange
-        RiskLevel.EXTREME -> HeatRed
-        else -> DarkTeal
     }
 }

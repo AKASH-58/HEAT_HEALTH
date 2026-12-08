@@ -78,9 +78,26 @@ class DashboardViewModel @JvmOverloads constructor(
     val todayWaterIntakeMl: StateFlow<Int> = (waterRepository?.getTodayTotalMl() ?: flowOf(0))
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
+    val dailyWaterTargetMl: StateFlow<Int> = (profileDao?.getProfile() ?: flowOf(null))
+        .map { profile -> profile?.hydrationTargetMl ?: 2500 }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 2500)
+
     val weeklyWaterTotalMl: StateFlow<Int> = (waterRepository?.getAllWaterIntakeHistory() ?: flowOf(emptyList()))
         .map { logs -> logs.sumOf { it.amountMl } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+
+    fun addQuickWater(amountMl: Int) {
+        if (amountMl <= 0) return
+        viewModelScope.launch {
+            try {
+                waterRepository?.addWaterIntake(
+                    amountMl = amountMl,
+                    note = "Dashboard quick add ${amountMl}ml"
+                )
+            } catch (_: Throwable) {
+            }
+        }
+    }
 
     val personalizedGuidance: StateFlow<PersonalizedGuidance> = _uiState
         .map { state ->

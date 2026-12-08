@@ -7,6 +7,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -35,6 +36,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,16 +51,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.heathealth.app.data.model.CampusFacility
 import com.heathealth.app.data.model.College
-import com.heathealth.app.data.model.FacilityCategory
 import com.heathealth.app.data.model.MapType
-import com.heathealth.app.ui.theme.BorderLight
-import com.heathealth.app.ui.theme.DarkTeal
-import com.heathealth.app.ui.theme.HeatGreen
-import com.heathealth.app.ui.theme.HeatRed
-import com.heathealth.app.ui.theme.PaleAqua
-import com.heathealth.app.ui.theme.SurfaceWhite
-import com.heathealth.app.ui.theme.TextPrimary
-import com.heathealth.app.ui.theme.TextSecondary
+import com.heathealth.app.ui.theme.HeatHealthTheme
 import org.osmdroid.config.Configuration
 import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
@@ -63,7 +60,7 @@ import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
 
-// Custom Esri Tile Sources for Satellite & Hybrid Views
+// Custom Esri Tile Sources for Satellite & Terrain Views
 val EsriWorldImageryTileSource = object : OnlineTileSourceBase(
     "EsriWorldImagery",
     0, 19, 256, ".jpg",
@@ -103,9 +100,14 @@ fun InteractiveCampusMapView(
     onMapLayersClicked: () -> Unit = {},
     onMyLocationClicked: () -> Unit = {},
     centerLatOverride: Double? = null,
-    centerLngOverride: Double? = null
+    centerLngOverride: Double? = null,
+    showBuiltInControls: Boolean = true,
+    recenterSignal: Int = 0,
+    onZoomInRegister: ((() -> Unit) -> Unit)? = null,
+    onZoomOutRegister: ((() -> Unit) -> Unit)? = null
 ) {
     val context = LocalContext.current
+    val colors = HeatHealthTheme.colors
 
     val validFacilities = facilities.filter { it.latitude != null && it.longitude != null }
     val invalidCount = facilities.size - validFacilities.size
@@ -116,20 +118,12 @@ fun InteractiveCampusMapView(
     val centerLat = centerLatOverride ?: defaultLat
     val centerLng = centerLngOverride ?: defaultLng
 
-    var mapViewRef: MapView? = null
+    var mapViewRef by remember { mutableStateOf<MapView?>(null) }
+    var lastCenterKey by remember { mutableStateOf<String?>(null) }
+    var lastSelectedFacId by remember { mutableStateOf<String?>(null) }
+    var lastAppliedMapType by remember { mutableStateOf<MapType?>(null) }
 
-    Card(
-        modifier = if (isFullscreen) {
-            modifier.fillMaxSize()
-        } else {
-            modifier
-                .fillMaxWidth()
-                .height(380.dp)
-                .border(1.dp, BorderLight, RoundedCornerShape(24.dp))
-        },
-        shape = if (isFullscreen) RoundedCornerShape(0.dp) else RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = PaleAqua.copy(alpha = 0.3f))
-    ) {
+    val contentBox: @Composable () -> Unit = {
         Box(modifier = Modifier.fillMaxSize()) {
             AndroidView(
                 modifier = Modifier.fillMaxSize(),
@@ -140,28 +134,39 @@ fun InteractiveCampusMapView(
 
                     MapView(ctx).apply {
                         setMultiTouchControls(true)
+                        setBuiltInZoomControls(false)
                         controller.setZoom(16.5)
                         controller.setCenter(GeoPoint(centerLat, centerLng))
                         mapViewRef = this
+                        onZoomInRegister?.invoke { this.controller.zoomIn() }
+                        onZoomOutRegister?.invoke { this.controller.zoomOut() }
                     }
                 },
                 update = { mapView ->
                     mapViewRef = mapView
+                    onZoomInRegister?.invoke { mapView.controller.zoomIn() }
+                    onZoomOutRegister?.invoke { mapView.controller.zoomOut() }
+
+                    if (lastAppliedMapType != selectedMapType) {
+                        when (selectedMapType) {
+                            MapType.DEFAULT -> mapView.setTileSource(TileSourceFactory.MAPNIK)
+                            MapType.SATELLITE -> mapView.setTileSource(EsriWorldImageryTileSource)
+                            MapType.TERRAIN -> mapView.setTileSource(EsriWorldPhysicalTileSource)
+                            MapType.HYBRID -> mapView.setTileSource(EsriWorldImageryTileSource)
+                        }
+                        lastAppliedMapType = selectedMapType
+                    }
+
+                    val targetCenterKey = "${selectedCollege?.id}_${centerLat}_${centerLng}_$recenterSignal"
+                    if (lastCenterKey != targetCenterKey) {
+                        mapView.controller.animateTo(GeoPoint(centerLat, centerLng))
+                        if (recenterSignal > 0) {
+                            mapView.controller.setZoom(16.8)
+                        }
+                        lastCenterKey = targetCenterKey
+                    }
+
                     mapView.overlays.clear()
-
-                    // Configure Tile Source based on selected MapType
-                    when (selectedMapType) {
-                        MapType.DEFAULT -> mapView.setTileSource(TileSourceFactory.MAPNIK)
-                        MapType.SATELLITE -> mapView.setTileSource(EsriWorldImageryTileSource)
-                        MapType.TERRAIN -> mapView.setTileSource(EsriWorldPhysicalTileSource)
-                        MapType.HYBRID -> mapView.setTileSource(EsriWorldImageryTileSource)
-                    }
-
-                    if (centerLatOverride != null && centerLngOverride != null) {
-                        mapView.controller.animateTo(GeoPoint(centerLatOverride, centerLngOverride))
-                    } else if (selectedCollege != null) {
-                        mapView.controller.animateTo(GeoPoint(selectedCollege.latitude, selectedCollege.longitude))
-                    }
 
                     // 1. College Main Campus Pin
                     selectedCollege?.let { college ->
@@ -169,7 +174,7 @@ fun InteractiveCampusMapView(
                             position = GeoPoint(college.latitude, college.longitude)
                             title = college.name
                             snippet = "Campus Center • ${college.address}"
-                            icon = createCollegeMarkerDrawable(context, DarkTeal.toArgb())
+                            icon = createCollegeMarkerDrawable(context, colors.brandPrimary.toArgb())
                         }
                         mapView.overlays.add(collegeMarker)
                     }
@@ -180,172 +185,148 @@ fun InteractiveCampusMapView(
                         val lng = facility.longitude ?: return@forEach
 
                         val isSelected = facility.id == selectedFacility?.id
-                        val categoryColor = when (facility.category) {
-                            FacilityCategory.DRINKING_WATER -> DarkTeal
-                            FacilityCategory.SHADED_AREA -> HeatGreen
-                            FacilityCategory.COOL_INDOOR_SPACE -> Color(0xFF0288D1)
-                            FacilityCategory.FIRST_AID, FacilityCategory.MEDICAL_FACILITY -> HeatRed
-                            FacilityCategory.WASHROOM -> Color(0xFFE7A84A)
-                            FacilityCategory.STUDY_LOUNGE -> Color(0xFF7B1FA2)
-                        }
+                        val categoryColor = colors.facilityCategoryColor(facility.category)
 
                         val marker = Marker(mapView).apply {
                             position = GeoPoint(lat, lng)
                             title = facility.name
                             snippet = "${facility.category.displayName} • ${facility.buildingLocation}"
                             icon = createCategoryMarkerDrawable(context, categoryColor.toArgb(), isSelected)
-                            setOnMarkerClickListener { m, _ ->
+                            setOnMarkerClickListener { _, _ ->
                                 onFacilitySelected(facility)
-                                m.showInfoWindow()
                                 true
                             }
                         }
 
                         mapView.overlays.add(marker)
+                    }
 
-                        if (isSelected) {
-                            marker.showInfoWindow()
-                            mapView.controller.animateTo(GeoPoint(lat, lng))
+                    val currentSelId = selectedFacility?.id
+                    if (currentSelId != null && currentSelId != lastSelectedFacId) {
+                        val selLat = selectedFacility.latitude
+                        val selLng = selectedFacility.longitude
+                        if (selLat != null && selLng != null) {
+                            mapView.controller.animateTo(GeoPoint(selLat, selLng))
                         }
                     }
+                    lastSelectedFacId = currentSelId
 
                     mapView.invalidate()
                 }
             )
 
-            // Attribution & Map Type Overlay Banner
-            Column(
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(14.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(SurfaceWhite.copy(alpha = 0.92f))
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                Text(
-                    text = "${selectedMapType.displayName} Campus View",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = TextPrimary
-                )
-                Text(
-                    text = selectedCollege?.name ?: "Campus Location",
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = DarkTeal
-                )
-            }
-
-            // Google Maps Style Controls Stack (Top Right)
-            Column(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                // Map Layers Selector Button
-                IconButton(
-                    onClick = onMapLayersClicked,
+            if (showBuiltInControls) {
+                Column(
                     modifier = Modifier
-                        .size(42.dp)
-                        .clip(CircleShape)
-                        .background(SurfaceWhite.copy(alpha = 0.95f))
-                        .border(1.dp, BorderLight, CircleShape)
+                        .align(Alignment.TopStart)
+                        .padding(14.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(colors.surface.copy(alpha = 0.92f))
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Layers,
-                        contentDescription = "Map Layers",
-                        tint = DarkTeal
+                    Text(
+                        text = "${selectedMapType.displayName} Campus View",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.textPrimary
+                    )
+                    Text(
+                        text = selectedCollege?.name ?: "Campus Location",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.brandPrimary
                     )
                 }
 
-                // Fullscreen Expand / Exit Toggle Button
-                IconButton(
-                    onClick = onToggleFullscreen,
+                Column(
                     modifier = Modifier
-                        .size(42.dp)
-                        .clip(CircleShape)
-                        .background(SurfaceWhite.copy(alpha = 0.95f))
-                        .border(1.dp, BorderLight, CircleShape)
+                        .align(Alignment.TopEnd)
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(
-                        imageVector = if (isFullscreen) Icons.Default.CloseFullscreen else Icons.Default.Fullscreen,
-                        contentDescription = if (isFullscreen) "Exit Fullscreen" else "Expand Fullscreen Map",
-                        tint = DarkTeal
+                    MapControlCircleButton(Icons.Default.Layers, "Map Layers", onMapLayersClicked)
+                    MapControlCircleButton(
+                        if (isFullscreen) Icons.Default.CloseFullscreen else Icons.Default.Fullscreen,
+                        if (isFullscreen) "Exit Fullscreen" else "Expand Fullscreen Map",
+                        onToggleFullscreen
                     )
+                    MapControlCircleButton(Icons.Default.Add, "Zoom In") { mapViewRef?.controller?.zoomIn() }
+                    MapControlCircleButton(Icons.Default.Remove, "Zoom Out") { mapViewRef?.controller?.zoomOut() }
+                    MapControlCircleButton(Icons.Default.MyLocation, "My Location", onMyLocationClicked)
                 }
 
-                // Zoom In Button
-                IconButton(
-                    onClick = { mapViewRef?.controller?.zoomIn() },
-                    modifier = Modifier
-                        .size(42.dp)
-                        .clip(CircleShape)
-                        .background(SurfaceWhite.copy(alpha = 0.95f))
-                        .border(1.dp, BorderLight, CircleShape)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = "Zoom In",
-                        tint = DarkTeal
-                    )
-                }
-
-                // Zoom Out Button
-                IconButton(
-                    onClick = { mapViewRef?.controller?.zoomOut() },
-                    modifier = Modifier
-                        .size(42.dp)
-                        .clip(CircleShape)
-                        .background(SurfaceWhite.copy(alpha = 0.95f))
-                        .border(1.dp, BorderLight, CircleShape)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Remove,
-                        contentDescription = "Zoom Out",
-                        tint = DarkTeal
-                    )
-                }
-
-                // Current Location Button
-                IconButton(
-                    onClick = onMyLocationClicked,
-                    modifier = Modifier
-                        .size(42.dp)
-                        .clip(CircleShape)
-                        .background(SurfaceWhite.copy(alpha = 0.95f))
-                        .border(1.dp, BorderLight, CircleShape)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.MyLocation,
-                        contentDescription = "My Location",
-                        tint = DarkTeal
-                    )
-                }
-            }
-
-            if (invalidCount > 0 && !isFullscreen) {
-                Row(
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(12.dp)
-                        .clip(CircleShape)
-                        .background(SurfaceWhite.copy(alpha = 0.92f))
-                        .padding(horizontal = 10.dp, vertical = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Icon(Icons.Default.Info, contentDescription = null, tint = TextSecondary, modifier = Modifier.size(14.dp))
-                    Text("$invalidCount building-only facility in Directory List", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                if (invalidCount > 0 && !isFullscreen) {
+                    Row(
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(12.dp)
+                            .clip(CircleShape)
+                            .background(colors.surface.copy(alpha = 0.92f))
+                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.Info,
+                            contentDescription = null,
+                            tint = colors.textSecondary,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            "$invalidCount building-only facility in Directory List",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.textSecondary
+                        )
+                    }
                 }
             }
         }
     }
+
+    if (isFullscreen || !showBuiltInControls) {
+        Box(modifier = modifier.fillMaxSize()) {
+            contentBox()
+        }
+    } else {
+        Card(
+            modifier = modifier
+                .fillMaxWidth()
+                .height(380.dp),
+            shape = RoundedCornerShape(24.dp),
+            border = BorderStroke(1.dp, colors.border),
+            colors = CardDefaults.cardColors(containerColor = colors.surfaceAccent.copy(alpha = 0.3f))
+        ) {
+            contentBox()
+        }
+    }
+}
+
+@Composable
+private fun MapControlCircleButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit
+) {
+    val colors = HeatHealthTheme.colors
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier
+            .size(42.dp)
+            .clip(CircleShape)
+            .background(colors.surface.copy(alpha = 0.94f))
+            .border(1.dp, colors.border, CircleShape)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = colors.brandPrimary
+        )
+    }
 }
 
 private fun createCategoryMarkerDrawable(context: Context, colorArgb: Int, isSelected: Boolean): Drawable {
-    val size = if (isSelected) 56 else 44
+    val size = if (isSelected) 64 else 48
     val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bitmap)
 
@@ -359,7 +340,7 @@ private fun createCategoryMarkerDrawable(context: Context, colorArgb: Int, isSel
         isAntiAlias = true
         color = android.graphics.Color.WHITE
         style = Paint.Style.STROKE
-        strokeWidth = 6f
+        strokeWidth = if (isSelected) 8f else 6f
     }
 
     val rect = RectF(6f, 6f, (size - 6).toFloat(), (size - 6).toFloat())

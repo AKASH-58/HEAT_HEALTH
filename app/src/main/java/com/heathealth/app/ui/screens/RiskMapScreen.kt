@@ -1,8 +1,8 @@
 package com.heathealth.app.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,21 +38,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.heathealth.app.data.model.RiskLevel
-import com.heathealth.app.ui.theme.BorderLight
-import com.heathealth.app.ui.theme.DarkTeal
-import com.heathealth.app.ui.theme.HeatAmber
-import com.heathealth.app.ui.theme.HeatGreen
-import com.heathealth.app.ui.theme.HeatOrange
-import com.heathealth.app.ui.theme.HeatRed
-import com.heathealth.app.ui.theme.PaleAqua
-import com.heathealth.app.ui.theme.SoftMint
-import com.heathealth.app.ui.theme.SurfaceWhite
-import com.heathealth.app.ui.theme.TextPrimary
-import com.heathealth.app.ui.theme.TextSecondary
+import com.heathealth.app.ui.components.bounceClick
+import com.heathealth.app.ui.theme.HeatHealthTheme
+import com.heathealth.app.ui.theme.withTabularNums
 import com.heathealth.app.viewmodel.DashboardViewModel
 
 data class QuickLocation(
@@ -67,6 +58,7 @@ data class QuickLocation(
 fun RiskMapScreen(
     viewModel: DashboardViewModel
 ) {
+    val colors = HeatHealthTheme.colors
     var searchQuery by remember { mutableStateOf("") }
 
     val presetLocations = listOf(
@@ -84,7 +76,7 @@ fun RiskMapScreen(
     }
 
     Scaffold(
-        containerColor = SoftMint
+        containerColor = colors.background
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -94,7 +86,6 @@ fun RiskMapScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Header
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -102,14 +93,14 @@ fun RiskMapScreen(
                 Box(
                     modifier = Modifier
                         .size(44.dp)
-                        .clip(CircleShape)
-                        .background(PaleAqua),
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(colors.brandGradient),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.Map,
                         contentDescription = "Risk Map",
-                        tint = DarkTeal,
+                        tint = colors.onBrandPrimary,
                         modifier = Modifier.size(22.dp)
                     )
                 }
@@ -119,17 +110,16 @@ fun RiskMapScreen(
                         text = "Regional Heat Risk Map",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
-                        color = TextPrimary
+                        color = colors.textPrimary
                     )
                     Text(
                         text = "Select a region to evaluate local heat stress",
                         style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary
+                        color = colors.textSecondary
                     )
                 }
             }
 
-            // Location Search Input
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
@@ -139,21 +129,19 @@ fun RiskMapScreen(
                     Icon(
                         imageVector = Icons.Default.Search,
                         contentDescription = "Search Icon",
-                        tint = TextSecondary
+                        tint = colors.textSecondary
                     )
                 },
                 singleLine = true,
                 shape = RoundedCornerShape(16.dp)
             )
 
-            // Visual Heat Zone Map Placeholder Card
             Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, BorderLight, RoundedCornerShape(24.dp)),
+                modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                border = BorderStroke(1.dp, colors.border),
+                colors = CardDefaults.cardColors(containerColor = colors.surface),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 Column(
                     modifier = Modifier
@@ -166,13 +154,13 @@ fun RiskMapScreen(
                         modifier = Modifier
                             .size(48.dp)
                             .clip(CircleShape)
-                            .background(PaleAqua),
+                            .background(colors.surfaceAccent),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.LocationOn,
                             contentDescription = "Map Zone",
-                            tint = DarkTeal,
+                            tint = colors.brandPrimary,
                             modifier = Modifier.size(24.dp)
                         )
                     }
@@ -181,13 +169,13 @@ fun RiskMapScreen(
                         text = "Interactive Spatial Map",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = TextPrimary
+                        color = colors.textPrimary
                     )
 
                     Text(
                         text = "Tap a region below to fetch live Open-Meteo weather and evaluate heat risk for that area.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary
+                        color = colors.textSecondary
                     )
                 }
             }
@@ -196,10 +184,9 @@ fun RiskMapScreen(
                 text = "Select Regional Monitoring Zone",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
-                color = TextPrimary
+                color = colors.textPrimary
             )
 
-            // List of Regional Locations
             filteredLocations.forEach { loc ->
                 LocationCardItem(
                     location = loc,
@@ -219,22 +206,18 @@ private fun LocationCardItem(
     location: QuickLocation,
     onSelect: () -> Unit
 ) {
-    val levelColor = when (location.riskLevel) {
-        RiskLevel.LOW -> HeatGreen
-        RiskLevel.MODERATE -> HeatAmber
-        RiskLevel.HIGH -> HeatOrange
-        RiskLevel.VERY_HIGH, RiskLevel.EXTREME -> HeatRed
-        else -> DarkTeal
-    }
+    val colors = HeatHealthTheme.colors
+    val palette = colors.riskPalette(location.riskLevel)
 
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onSelect() }
-            .border(1.dp, BorderLight, RoundedCornerShape(20.dp)),
+            .clip(RoundedCornerShape(20.dp))
+            .bounceClick(onClick = onSelect),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        border = BorderStroke(1.dp, colors.border),
+        colors = CardDefaults.cardColors(containerColor = colors.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(
             modifier = Modifier
@@ -249,15 +232,15 @@ private fun LocationCardItem(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(36.dp)
+                        .size(38.dp)
                         .clip(CircleShape)
-                        .background(levelColor.copy(alpha = 0.15f)),
+                        .background(palette.badgeBg),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.LocationOn,
                         contentDescription = null,
-                        tint = levelColor,
+                        tint = palette.accent,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -267,12 +250,12 @@ private fun LocationCardItem(
                         text = location.name,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = TextPrimary
+                        color = colors.textPrimary
                     )
                     Text(
                         text = "${location.latitude}, ${location.longitude}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary
+                        style = MaterialTheme.typography.bodySmall.withTabularNums(),
+                        color = colors.textSecondary
                     )
                 }
             }
@@ -284,28 +267,32 @@ private fun LocationCardItem(
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
                         text = location.estimatedTemp,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleMedium.withTabularNums(),
                         fontWeight = FontWeight.Bold,
-                        color = TextPrimary
+                        color = colors.textPrimary
                     )
                     Box(
                         modifier = Modifier
                             .clip(CircleShape)
-                            .background(levelColor.copy(alpha = 0.15f))
+                            .background(palette.badgeBg)
+                            .border(1.dp, palette.border, CircleShape)
                             .padding(horizontal = 8.dp, vertical = 2.dp)
                     ) {
                         Text(
                             text = location.riskLevel.displayName,
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            color = levelColor
+                            color = palette.onBadge
                         )
                     }
                 }
 
                 Button(
                     onClick = onSelect,
-                    colors = ButtonDefaults.buttonColors(containerColor = DarkTeal),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.brandPrimary,
+                        contentColor = colors.onBrandPrimary
+                    ),
                     shape = CircleShape
                 ) {
                     Text("Select", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)

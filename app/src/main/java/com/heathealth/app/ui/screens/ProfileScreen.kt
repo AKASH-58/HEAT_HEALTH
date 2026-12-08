@@ -1,15 +1,18 @@
 package com.heathealth.app.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,17 +30,15 @@ import androidx.compose.material.icons.filled.DirectionsRun
 import androidx.compose.material.icons.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -55,24 +56,31 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.heathealth.app.R
+import com.heathealth.app.ui.components.HeatHealthCard
 import com.heathealth.app.ui.components.HeatHealthLogo
-import com.heathealth.app.ui.theme.BorderLight
-import com.heathealth.app.ui.theme.DarkTeal
-import com.heathealth.app.ui.theme.LightMint
-import com.heathealth.app.ui.theme.PaleAqua
-import com.heathealth.app.ui.theme.SoftMint
-import com.heathealth.app.ui.theme.SurfaceWhite
-import com.heathealth.app.ui.theme.TextPrimary
-import com.heathealth.app.ui.theme.TextSecondary
+import com.heathealth.app.ui.components.ScreenHeader
+import com.heathealth.app.ui.components.bounceClick
+import com.heathealth.app.ui.theme.HeatHealthTheme
+import com.heathealth.app.ui.theme.withTabularNums
 import com.heathealth.app.util.LanguageManager
 import com.heathealth.app.viewmodel.StudentProfileViewModel
+
+private data class RoutineOption(
+    val canonicalValue: String,
+    val labelResId: Int,
+    val subtitle: String,
+    val icon: ImageVector
+)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -80,6 +88,7 @@ fun ProfileScreen(
     viewModel: StudentProfileViewModel = viewModel(),
     onNavigateToAlerts: () -> Unit = {}
 ) {
+    val colors = HeatHealthTheme.colors
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
@@ -91,11 +100,15 @@ fun ProfileScreen(
         }
     }
 
-    val activityTypes = listOf("Mostly indoors", "Regular commuting", "Frequent outdoor activities")
+    val activityOptions = listOf(
+        RoutineOption("Mostly indoors", R.string.activity_indoors, "AC labs, libraries & dorms", Icons.Default.Person),
+        RoutineOption("Regular commuting", R.string.activity_commuting, "Walks between campus buildings", Icons.Default.DirectionsWalk),
+        RoutineOption("Frequent outdoor activities", R.string.activity_outdoor, "Sports, fieldwork & transit", Icons.Default.DirectionsRun)
+    )
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        containerColor = SoftMint
+        containerColor = colors.background
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -105,121 +118,118 @@ fun ProfileScreen(
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Header Area
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.weight(1f)
+            ScreenHeader(
+                title = stringResource(R.string.student_profile_preferences),
+                subtitle = stringResource(R.string.customize_activity_language_hydration),
+                icon = Icons.Default.Person,
+                onNavigateToAlerts = onNavigateToAlerts
+            )
+
+            // Student Hero Avatar & Gamified Quick Stats Card
+            HeatHealthCard(containerColor = colors.surface) {
+                Column(
+                    modifier = Modifier.padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .background(PaleAqua),
-                        contentAlignment = Alignment.Center
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Person,
-                            contentDescription = "Profile",
-                            tint = DarkTeal,
-                            modifier = Modifier.size(22.dp)
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(62.dp)
+                                .clip(CircleShape)
+                                .background(colors.brandGradient)
+                                .border(2.dp, colors.borderStrong, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = if (uiState.nickname.isNotBlank()) uiState.nickname.take(1).uppercase() else "S",
+                                style = MaterialTheme.typography.headlineMedium,
+                                fontWeight = FontWeight.Black,
+                                color = colors.onBrandPrimary
+                            )
+                        }
+
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = if (uiState.nickname.isNotBlank()) uiState.nickname else "Student User",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = colors.textPrimary
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .background(colors.surfaceAccent)
+                                        .border(1.dp, colors.borderStrong, CircleShape)
+                                        .padding(horizontal = 9.dp, vertical = 3.dp)
+                                ) {
+                                    Text(
+                                        text = "Student",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = colors.brandPrimary
+                                    )
+                                }
+                            }
+                            Text(
+                                text = uiState.activityType,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.textSecondary
+                            )
+                        }
                     }
 
-                    Column {
-                        Text(
-                            text = stringResource(R.string.student_profile_preferences),
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = TextPrimary
-                        )
-                        Text(
-                            text = stringResource(R.string.customize_activity_language_hydration),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TextSecondary
-                        )
+                    // Quick Stats Tonal Strip
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(colors.surfaceTonal)
+                            .border(1.dp, colors.border, RoundedCornerShape(18.dp))
+                            .padding(14.dp),
+                        horizontalArrangement = Arrangement.SpaceAround,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("Water Goal", style = MaterialTheme.typography.labelSmall, color = colors.textSecondary)
+                            Text("${uiState.hydrationTargetMlText} mL", style = MaterialTheme.typography.titleSmall.withTabularNums(), fontWeight = FontWeight.ExtraBold, color = colors.hydrationText)
+                        }
+                        Box(modifier = Modifier.height(24.dp).width(1.dp).background(colors.border))
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("Reminders", style = MaterialTheme.typography.labelSmall, color = colors.textSecondary)
+                            Text(
+                                text = if (uiState.remindersEnabled) "Every ${uiState.reminderFrequencyHours}h" else "Off",
+                                style = MaterialTheme.typography.titleSmall.withTabularNums(),
+                                fontWeight = FontWeight.Bold,
+                                color = colors.brandPrimary
+                            )
+                        }
+                        Box(modifier = Modifier.height(24.dp).width(1.dp).background(colors.border))
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("Language", style = MaterialTheme.typography.labelSmall, color = colors.textSecondary)
+                            Text(
+                                text = LanguageManager.SUPPORTED_LANGUAGES.find {
+                                    it.code.equals(uiState.preferredLanguage, ignoreCase = true) ||
+                                        it.englishName.equals(uiState.preferredLanguage, ignoreCase = true)
+                                }?.nativeName ?: "English",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = colors.brandPrimary
+                            )
+                        }
                     }
-                }
-
-                IconButton(
-                    onClick = onNavigateToAlerts,
-                    modifier = Modifier
-                        .size(42.dp)
-                        .clip(CircleShape)
-                        .background(PaleAqua)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.NotificationsActive,
-                        contentDescription = stringResource(R.string.smart_heat_alerts),
-                        tint = DarkTeal,
-                        modifier = Modifier.size(20.dp)
-                    )
                 }
             }
 
-            // Student Hero Profile Avatar Card
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, BorderLight, RoundedCornerShape(24.dp)),
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = PaleAqua.copy(alpha = 0.5f)),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(18.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(56.dp)
-                            .clip(CircleShape)
-                            .background(DarkTeal),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = if (uiState.nickname.isNotBlank()) uiState.nickname.take(1).uppercase() else "S",
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = SurfaceWhite
-                        )
-                    }
-
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = if (uiState.nickname.isNotBlank()) uiState.nickname else "Student User",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = TextPrimary
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = uiState.activityType,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = DarkTeal,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-            }
-
-            // Student Nickname Input Card
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, BorderLight, RoundedCornerShape(24.dp)),
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-            ) {
+            // Personal Details Card
+            HeatHealthCard(containerColor = colors.surface) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -227,18 +237,18 @@ fun ProfileScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text(
-                        text = "Personal Details",
+                        text = stringResource(R.string.personal_details_optional),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
-                        color = TextPrimary
+                        color = colors.textPrimary
                     )
 
                     OutlinedTextField(
                         value = uiState.nickname,
                         onValueChange = { viewModel.onNicknameChanged(it) },
-                        label = { Text("Display Name / Nickname") },
+                        label = { Text(stringResource(R.string.nickname_display_name)) },
                         placeholder = { Text("e.g. Alex") },
-                        leadingIcon = { Icon(imageVector = Icons.Default.Person, contentDescription = null, tint = DarkTeal) },
+                        leadingIcon = { Icon(imageVector = Icons.Default.Person, contentDescription = null, tint = colors.brandPrimary) },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                         shape = RoundedCornerShape(16.dp)
@@ -246,86 +256,86 @@ fun ProfileScreen(
                 }
             }
 
-            // Daily Activity Pattern Selection Card
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, BorderLight, RoundedCornerShape(24.dp)),
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-            ) {
+            // Interactive Routine Selector Cards (Gamified Selection)
+            HeatHealthCard(containerColor = colors.surface) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text(
-                        text = "Daily Activity Routine",
+                        text = stringResource(R.string.daily_activity_pattern),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
-                        color = TextPrimary
+                        color = colors.textPrimary
                     )
                     Text(
-                        text = "Select your typical daily routine to contextualize safety recommendations.",
+                        text = stringResource(R.string.select_typical_routine),
                         style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary
+                        color = colors.textSecondary
                     )
 
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        activityTypes.forEach { type ->
-                            val isSelected = type == uiState.activityType
-                            Card(
+                        activityOptions.forEach { option ->
+                            val isSelected = uiState.activityType == option.canonicalValue
+                            Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable { viewModel.onActivityTypeChanged(type) }
+                                    .clip(RoundedCornerShape(18.dp))
+                                    .background(if (isSelected) colors.surfaceAccent else colors.surfaceTonal)
                                     .border(
-                                        1.dp,
-                                        if (isSelected) DarkTeal else BorderLight,
-                                        RoundedCornerShape(18.dp)
-                                    ),
-                                shape = RoundedCornerShape(18.dp),
-                                colors = CardDefaults.cardColors(
-                                    containerColor = if (isSelected) PaleAqua else LightMint
-                                )
+                                        width = if (isSelected) 1.5.dp else 1.dp,
+                                        color = if (isSelected) colors.brandPrimary else colors.border,
+                                        shape = RoundedCornerShape(18.dp)
+                                    )
+                                    .bounceClick { viewModel.onActivityTypeChanged(option.canonicalValue) }
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                Row(
+                                Box(
                                     modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(14.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
+                                        .size(40.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(if (isSelected) colors.brandPrimary else colors.surface),
+                                    contentAlignment = Alignment.Center
                                 ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                        modifier = Modifier.weight(1f)
-                                    ) {
-                                        Icon(
-                                            imageVector = when (type) {
-                                                "Mostly indoors" -> Icons.Default.Person
-                                                "Regular commuting" -> Icons.Default.DirectionsWalk
-                                                else -> Icons.Default.DirectionsRun
-                                            },
-                                            contentDescription = null,
-                                            tint = if (isSelected) DarkTeal else TextSecondary,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                        Text(
-                                            text = type,
-                                            style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                            color = if (isSelected) DarkTeal else TextPrimary
-                                        )
-                                    }
+                                    Icon(
+                                        imageVector = option.icon,
+                                        contentDescription = null,
+                                        tint = if (isSelected) colors.onBrandPrimary else colors.brandPrimary,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
 
-                                    if (isSelected) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = stringResource(option.labelResId),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                                        color = colors.textPrimary
+                                    )
+                                    Text(
+                                        text = option.subtitle,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = colors.textSecondary
+                                    )
+                                }
+
+                                if (isSelected) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(24.dp)
+                                            .clip(CircleShape)
+                                            .background(colors.brandPrimary),
+                                        contentAlignment = Alignment.Center
+                                    ) {
                                         Icon(
                                             imageVector = Icons.Default.Check,
                                             contentDescription = "Selected",
-                                            tint = DarkTeal,
-                                            modifier = Modifier.size(20.dp)
+                                            tint = Color.White,
+                                            modifier = Modifier.size(15.dp)
                                         )
                                     }
                                 }
@@ -335,89 +345,103 @@ fun ProfileScreen(
                 }
             }
 
-            // Preferred Language Selection Card
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, BorderLight, RoundedCornerShape(24.dp)),
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-            ) {
+            // Visual 6-Language Switcher Grid (2-Column Responsive Grid — Zero Truncation)
+            HeatHealthCard(containerColor = colors.surface) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Language,
-                            contentDescription = null,
-                            tint = DarkTeal,
-                            modifier = Modifier.size(22.dp)
-                        )
+                        Icon(imageVector = Icons.Default.Language, contentDescription = null, tint = colors.brandPrimary, modifier = Modifier.size(22.dp))
                         Text(
-                            text = "Language Preferences",
+                            text = stringResource(R.string.preferred_language),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
-                            color = TextPrimary
+                            color = colors.textPrimary
                         )
                     }
 
                     val currentCode = LanguageManager.getCurrentLanguageCode()
+                    val languagePairs = LanguageManager.SUPPORTED_LANGUAGES.chunked(2)
 
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        LanguageManager.SUPPORTED_LANGUAGES.chunked(2).forEach { rowLangs ->
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        languagePairs.forEach { rowLangs ->
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 rowLangs.forEach { lang ->
                                     val isSelected = lang.code == currentCode ||
-                                            lang.code.equals(uiState.preferredLanguage, ignoreCase = true) ||
-                                            lang.englishName.equals(uiState.preferredLanguage, ignoreCase = true)
+                                        lang.code.equals(uiState.preferredLanguage, ignoreCase = true) ||
+                                        lang.englishName.equals(uiState.preferredLanguage, ignoreCase = true)
 
-                                    Card(
+                                    Row(
                                         modifier = Modifier
                                             .weight(1f)
-                                            .clickable {
+                                            .defaultMinSize(minHeight = 62.dp)
+                                            .clip(RoundedCornerShape(18.dp))
+                                            .background(if (isSelected) colors.surfaceAccent else colors.surfaceTonal)
+                                            .border(
+                                                width = if (isSelected) 1.5.dp else 1.dp,
+                                                color = if (isSelected) colors.brandPrimary else colors.border,
+                                                shape = RoundedCornerShape(18.dp)
+                                            )
+                                            .bounceClick {
                                                 viewModel.onPreferredLanguageChanged(lang.code)
                                                 LanguageManager.applyLanguage(context, lang.code)
                                             }
-                                            .border(
-                                                1.dp,
-                                                if (isSelected) DarkTeal else BorderLight,
-                                                RoundedCornerShape(18.dp)
-                                            ),
-                                        shape = RoundedCornerShape(18.dp),
-                                        colors = CardDefaults.cardColors(
-                                            containerColor = if (isSelected) DarkTeal else PaleAqua
-                                        )
+                                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
                                         Column(
                                             modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(vertical = 12.dp, horizontal = 8.dp),
-                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                                .weight(1f)
+                                                .padding(end = 6.dp),
                                             verticalArrangement = Arrangement.spacedBy(2.dp)
                                         ) {
                                             Text(
                                                 text = lang.nativeName,
-                                                style = MaterialTheme.typography.titleMedium,
-                                                fontWeight = FontWeight.Bold,
-                                                color = if (isSelected) SurfaceWhite else DarkTeal
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Bold,
+                                                color = if (isSelected) colors.brandPrimary else colors.textPrimary,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis
                                             )
                                             Text(
                                                 text = lang.englishName,
                                                 style = MaterialTheme.typography.labelSmall,
-                                                color = if (isSelected) SurfaceWhite.copy(alpha = 0.85f) else TextSecondary
+                                                color = colors.textSecondary,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
                                             )
                                         }
+
+                                        if (isSelected) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(22.dp)
+                                                    .clip(CircleShape)
+                                                    .background(colors.brandPrimary),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Check,
+                                                    contentDescription = "Selected",
+                                                    tint = Color.White,
+                                                    modifier = Modifier.size(14.dp)
+                                                )
+                                            }
+                                        }
                                     }
+                                }
+                                if (rowLangs.size == 1) {
+                                    Spacer(modifier = Modifier.weight(1f))
                                 }
                             }
                         }
@@ -425,15 +449,8 @@ fun ProfileScreen(
                 }
             }
 
-            // Hydration Target Card
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, BorderLight, RoundedCornerShape(24.dp)),
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-            ) {
+            // Hydration Goal Chips (2000–3500 mL) & Reminder Interval Pills
+            HeatHealthCard(containerColor = colors.surface) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -444,139 +461,114 @@ fun ProfileScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.WaterDrop,
-                            contentDescription = null,
-                            tint = DarkTeal,
-                            modifier = Modifier.size(22.dp)
-                        )
+                        Icon(imageVector = Icons.Default.WaterDrop, contentDescription = null, tint = colors.hydrationCyan, modifier = Modifier.size(22.dp))
                         Text(
-                            text = "Daily Hydration Target",
-                            style = MaterialTheme.typography.titleLarge,
+                            text = stringResource(R.string.daily_hydration_reference_target),
+                            style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = TextPrimary
+                            color = colors.textPrimary
                         )
                     }
 
-                    // Preset Quick Goal Buttons
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        listOf(2000, 2500, 3000).forEach { preset ->
+                        listOf(2000, 2500, 3000, 3500).forEach { preset ->
                             val isSelected = uiState.hydrationTargetMlText == preset.toString()
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clip(CircleShape)
-                                    .background(if (isSelected) DarkTeal else PaleAqua)
-                                    .clickable { viewModel.onHydrationTargetChanged(preset.toString()) }
-                                    .padding(vertical = 10.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = "$preset mL",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (isSelected) SurfaceWhite else DarkTeal
+                            FilterChip(
+                                selected = isSelected,
+                                onClick = { viewModel.onHydrationTargetChanged(preset.toString()) },
+                                label = {
+                                    Text(
+                                        text = "$preset mL",
+                                        style = MaterialTheme.typography.labelLarge.withTabularNums(),
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                    )
+                                },
+                                leadingIcon = if (isSelected) {
+                                    { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                                } else null,
+                                shape = CircleShape,
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = colors.hydrationCyan,
+                                    selectedLabelColor = Color.White,
+                                    selectedLeadingIconColor = Color.White,
+                                    containerColor = colors.hydrationContainer.copy(alpha = 0.6f),
+                                    labelColor = colors.hydrationText
+                                ),
+                                border = FilterChipDefaults.filterChipBorder(
+                                    enabled = true,
+                                    selected = isSelected,
+                                    borderColor = colors.hydrationCyan.copy(alpha = 0.25f),
+                                    selectedBorderColor = colors.hydrationCyan
                                 )
-                            }
+                            )
                         }
                     }
 
                     OutlinedTextField(
                         value = uiState.hydrationTargetMlText,
                         onValueChange = { viewModel.onHydrationTargetChanged(it) },
-                        label = { Text("Daily Water Goal (mL)") },
+                        label = { Text(stringResource(R.string.daily_water_goal)) },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                         isError = uiState.targetValidationError != null,
                         supportingText = {
                             if (uiState.targetValidationError != null) {
-                                Text(
-                                    text = uiState.targetValidationError!!,
-                                    color = MaterialTheme.colorScheme.error
-                                )
+                                Text(text = uiState.targetValidationError!!, color = MaterialTheme.colorScheme.error)
                             } else {
-                                Text("Suggested general guideline: 2000 - 3000 mL/day")
+                                Text(stringResource(R.string.suggested_guideline))
                             }
                         },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         shape = RoundedCornerShape(16.dp)
                     )
-                }
-            }
 
-            // Hydration Reminders Card
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, BorderLight, RoundedCornerShape(24.dp)),
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Hydration Reminders",
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = TextPrimary
-                            )
-                            Text(
-                                text = "Periodic water intake reminders",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = TextSecondary
-                            )
+                        Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                            Text(text = stringResource(R.string.hydration_reminders), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = colors.textPrimary)
+                            Text(text = stringResource(R.string.save_preference_periodic_water), style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
                         }
 
                         Switch(
                             checked = uiState.remindersEnabled,
                             onCheckedChange = { viewModel.onRemindersToggled(it) },
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = SurfaceWhite,
-                                checkedTrackColor = DarkTeal
-                            )
+                            colors = SwitchDefaults.colors(checkedThumbColor = colors.onBrandPrimary, checkedTrackColor = colors.brandPrimary)
                         )
                     }
 
-                    if (uiState.remindersEnabled) {
-                        Text(
-                            text = "Reminder Interval",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = TextPrimary
-                        )
+                    AnimatedVisibility(visible = uiState.remindersEnabled) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(text = stringResource(R.string.reminder_interval), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = colors.textPrimary)
 
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            listOf(1, 2, 3, 4).forEach { hours ->
-                                val isSelected = uiState.reminderFrequencyHours == hours
-                                Box(
-                                    modifier = Modifier
-                                        .clip(CircleShape)
-                                        .background(if (isSelected) DarkTeal else PaleAqua)
-                                        .clickable { viewModel.onReminderFrequencyChanged(hours) }
-                                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                                ) {
-                                    Text(
-                                        text = "Every $hours hr${if (hours > 1) "s" else ""}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (isSelected) SurfaceWhite else DarkTeal
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                listOf(1, 2, 3, 4).forEach { hours ->
+                                    val isSelected = uiState.reminderFrequencyHours == hours
+                                    FilterChip(
+                                        selected = isSelected,
+                                        onClick = { viewModel.onReminderFrequencyChanged(hours) },
+                                        label = {
+                                            Text(
+                                                text = "Every $hours hr${if (hours > 1) "s" else ""}",
+                                                style = MaterialTheme.typography.labelMedium.withTabularNums(),
+                                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                            )
+                                        },
+                                        shape = CircleShape,
+                                        colors = FilterChipDefaults.filterChipColors(
+                                            selectedContainerColor = colors.brandPrimary,
+                                            selectedLabelColor = colors.onBrandPrimary,
+                                            containerColor = colors.surfaceTonal,
+                                            labelColor = colors.textPrimary
+                                        )
                                     )
                                 }
                             }
@@ -586,13 +578,7 @@ fun ProfileScreen(
             }
 
             // General Guidelines Disclaimer Card
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, BorderLight, RoundedCornerShape(18.dp)),
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = LightMint)
-            ) {
+            HeatHealthCard(containerColor = colors.surfaceTonal, cornerRadius = 20.dp, elevation = 0.dp) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -600,60 +586,52 @@ fun ProfileScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.Top
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Info,
-                        contentDescription = null,
-                        tint = TextSecondary,
-                        modifier = Modifier.size(18.dp)
-                    )
-
-                    Text(
-                        text = "General Guidelines Notice: Hydration targets are general reference guidelines for educational purpose.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary
-                    )
+                    Icon(imageVector = Icons.Default.Info, contentDescription = null, tint = colors.textSecondary, modifier = Modifier.size(18.dp))
+                    Text(text = stringResource(R.string.non_medical_notice), style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
                 }
             }
 
-            // Action Buttons (Save & Reset)
-            Row(
+            // Save & Reset Buttons (FlowRow safe for long translations)
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Button(
                     onClick = { viewModel.saveProfile() },
                     modifier = Modifier
-                        .weight(1f)
-                        .height(50.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = DarkTeal),
+                        .weight(1f, fill = true)
+                        .defaultMinSize(minHeight = 50.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.brandGradientStart,
+                        contentColor = colors.onBrandPrimary
+                    ),
+                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
                     shape = CircleShape
                 ) {
                     Icon(imageVector = Icons.Default.Save, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Save Profile", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.btn_save_profile), fontWeight = FontWeight.Bold)
                 }
 
                 OutlinedButton(
                     onClick = { viewModel.resetToDefaults() },
-                    modifier = Modifier.height(50.dp),
+                    modifier = Modifier.defaultMinSize(minHeight = 50.dp),
                     shape = CircleShape,
-                    colors = ButtonDefaults.outlinedButtonColors(containerColor = PaleAqua, contentColor = DarkTeal)
+                    border = BorderStroke(1.dp, colors.borderStrong),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = colors.surfaceAccent.copy(alpha = 0.55f),
+                        contentColor = colors.brandPrimary
+                    )
                 ) {
                     Icon(imageVector = Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Reset", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.btn_reset), fontWeight = FontWeight.Bold)
                 }
             }
 
-            // HeatHealth App Info Card
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, BorderLight, RoundedCornerShape(24.dp)),
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-            ) {
+            // App Info Card
+            HeatHealthCard(containerColor = colors.surface) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -663,8 +641,9 @@ fun ProfileScreen(
                 ) {
                     HeatHealthLogo(
                         modifier = Modifier
-                            .size(52.dp)
+                            .size(50.dp)
                             .clip(RoundedCornerShape(14.dp))
+                            .border(1.dp, colors.borderStrong, RoundedCornerShape(14.dp))
                     )
 
                     Column {
@@ -672,36 +651,22 @@ fun ProfileScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Text(
-                                text = "HeatHealth",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = TextPrimary
-                            )
+                            Text(text = stringResource(R.string.app_name), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = colors.textPrimary)
                             Box(
                                 modifier = Modifier
                                     .clip(CircleShape)
-                                    .background(PaleAqua)
+                                    .background(colors.surfaceAccent)
                                     .padding(horizontal = 8.dp, vertical = 2.dp)
                             ) {
-                                Text(
-                                    text = "v1.0",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = DarkTeal
-                                )
+                                Text(text = "v1.0", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = colors.brandPrimary)
                             }
                         }
-                        Text(
-                            text = "Heat-Health Risk Prediction & Early Warning System",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TextSecondary
-                        )
+                        Text(text = stringResource(R.string.app_description), style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(14.dp))
         }
     }
 }

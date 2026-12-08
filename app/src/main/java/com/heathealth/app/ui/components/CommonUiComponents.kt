@@ -1,12 +1,30 @@
 package com.heathealth.app.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -19,6 +37,7 @@ import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -28,31 +47,278 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.heathealth.app.R
 import com.heathealth.app.data.model.DataSource
 import com.heathealth.app.data.model.FacilityCategory
 import com.heathealth.app.data.model.RiskLevel
-import com.heathealth.app.ui.theme.BorderLight
-import com.heathealth.app.ui.theme.DarkTeal
-import com.heathealth.app.ui.theme.HeatAmber
-import com.heathealth.app.ui.theme.HeatGreen
-import com.heathealth.app.ui.theme.HeatOrange
-import com.heathealth.app.ui.theme.HeatRed
-import com.heathealth.app.ui.theme.PaleAqua
-import com.heathealth.app.ui.theme.StatusDanger
-import com.heathealth.app.ui.theme.StatusWarning
-import com.heathealth.app.ui.theme.SurfaceWhite
-import com.heathealth.app.ui.theme.TextPrimary
-import com.heathealth.app.ui.theme.TextSecondary
+import com.heathealth.app.ui.theme.HeatHealthTheme
+import com.heathealth.app.ui.theme.withTabularNums
+import java.util.Locale
+
+/**
+ * Tactile spring bounce feedback on press for cards, chips, and pill actions.
+ */
+fun Modifier.bounceClick(
+    enabled: Boolean = true,
+    pressedScale: Float = 0.96f,
+    onClick: () -> Unit
+): Modifier = composed {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed && enabled) pressedScale else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMediumLow
+        ),
+        label = "bounceClickScale"
+    )
+    this
+        .graphicsLayer {
+            scaleX = scale
+            scaleY = scale
+        }
+        .clickable(
+            enabled = enabled,
+            interactionSource = interactionSource,
+            indication = LocalIndication.current,
+            onClick = onClick
+        )
+}
+
+@Composable
+fun HeatHealthCard(
+    modifier: Modifier = Modifier,
+    containerColor: Color = HeatHealthTheme.colors.surface,
+    borderColor: Color = HeatHealthTheme.colors.border,
+    cornerRadius: Dp = 24.dp,
+    elevation: Dp = 2.dp,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val colors = HeatHealthTheme.colors
+    val shape = RoundedCornerShape(cornerRadius)
+    val shadowModifier = if (!colors.isDark && elevation > 0.dp) {
+        Modifier.shadow(
+            elevation = elevation * 2,
+            shape = shape,
+            ambientColor = colors.cardShadow,
+            spotColor = colors.cardShadow
+        )
+    } else {
+        Modifier
+    }
+
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .then(shadowModifier),
+        shape = shape,
+        colors = CardDefaults.cardColors(containerColor = containerColor),
+        border = BorderStroke(1.dp, borderColor),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (colors.isDark) 0.dp else 0.dp),
+        content = content
+    )
+}
+
+@Composable
+fun ShimmerBox(
+    modifier: Modifier = Modifier,
+    cornerRadius: Dp = 16.dp
+) {
+    val colors = HeatHealthTheme.colors
+    val transition = rememberInfiniteTransition(label = "shimmerTransition")
+    val translateAnim by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1100f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1150, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "shimmerOffset"
+    )
+
+    val brush = Brush.linearGradient(
+        colors = listOf(
+            colors.shimmerBase,
+            colors.shimmerHighlight,
+            colors.shimmerBase
+        ),
+        start = Offset(translateAnim - 320f, 0f),
+        end = Offset(translateAnim, 240f)
+    )
+
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(cornerRadius))
+            .background(brush)
+    )
+}
+
+@Composable
+fun DashboardSkeletonPlaceholder(modifier: Modifier = Modifier) {
+    val colors = HeatHealthTheme.colors
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        HeatHealthCard(containerColor = colors.surface) {
+            Column(
+                modifier = Modifier.padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        ShimmerBox(modifier = Modifier.width(150.dp).height(20.dp), cornerRadius = 8.dp)
+                        ShimmerBox(modifier = Modifier.width(110.dp).height(14.dp), cornerRadius = 6.dp)
+                    }
+                    ShimmerBox(modifier = Modifier.width(86.dp).height(28.dp), cornerRadius = 14.dp)
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    ShimmerBox(modifier = Modifier.size(136.dp), cornerRadius = 68.dp)
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        ShimmerBox(modifier = Modifier.width(96.dp).height(42.dp), cornerRadius = 12.dp)
+                        ShimmerBox(modifier = Modifier.width(136.dp).height(16.dp), cornerRadius = 8.dp)
+                        ShimmerBox(modifier = Modifier.width(104.dp).height(14.dp), cornerRadius = 6.dp)
+                    }
+                }
+
+                ShimmerBox(modifier = Modifier.fillMaxWidth().height(46.dp), cornerRadius = 16.dp)
+
+                repeat(3) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        ShimmerBox(modifier = Modifier.weight(1f).height(82.dp), cornerRadius = 18.dp)
+                        ShimmerBox(modifier = Modifier.weight(1f).height(82.dp), cornerRadius = 18.dp)
+                    }
+                }
+            }
+        }
+
+        HeatHealthCard(containerColor = colors.surface) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(18.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                ShimmerBox(modifier = Modifier.size(44.dp), cornerRadius = 22.dp)
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    ShimmerBox(modifier = Modifier.fillMaxWidth(0.75f).height(16.dp), cornerRadius = 6.dp)
+                    ShimmerBox(modifier = Modifier.fillMaxWidth().height(10.dp), cornerRadius = 5.dp)
+                }
+                ShimmerBox(modifier = Modifier.width(88.dp).height(38.dp), cornerRadius = 19.dp)
+            }
+        }
+    }
+}
+
+@Composable
+fun OfflineStatusBanner(
+    dataSource: DataSource,
+    isStale: Boolean,
+    lastUpdated: String,
+    onRetry: (() -> Unit)? = null,
+    modifier: Modifier = Modifier
+) {
+    if (dataSource == DataSource.LIVE && !isStale) return
+
+    val colors = HeatHealthTheme.colors
+    val isOffline = dataSource == DataSource.CACHED || isStale
+    val modPalette = colors.riskPalette(RiskLevel.MODERATE)
+    val accent = if (isOffline) modPalette.accent else colors.brandPrimary
+    val containerBg = if (isOffline) modPalette.cardBg else colors.surfaceAccent.copy(alpha = 0.75f)
+    val border = if (isOffline) modPalette.border else colors.border
+
+    val message = when {
+        dataSource == DataSource.DEMO -> stringResource(R.string.demonstration_data)
+        isOffline -> stringResource(R.string.backend_offline_displaying_cached)
+        else -> stringResource(R.string.unavailable)
+    }
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(containerBg)
+            .border(1.dp, border, RoundedCornerShape(18.dp))
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Icon(
+            imageVector = if (isOffline) Icons.Default.WifiOff else Icons.Default.Info,
+            contentDescription = null,
+            tint = accent,
+            modifier = Modifier.size(18.dp)
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = message,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.textPrimary
+            )
+            if (lastUpdated.isNotBlank()) {
+                Text(
+                    text = stringResource(R.string.last_successful_update, lastUpdated),
+                    style = MaterialTheme.typography.labelSmall.withTabularNums(),
+                    color = colors.textSecondary
+                )
+            }
+        }
+        if (onRetry != null) {
+            TextButton(
+                onClick = onRetry,
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.btn_retry),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = accent
+                )
+            }
+        }
+    }
+}
 
 @Composable
 fun ScreenHeader(
@@ -63,6 +329,7 @@ fun ScreenHeader(
     onNavigateToAlerts: (() -> Unit)? = null,
     extraAction: (@Composable () -> Unit)? = null
 ) {
+    val colors = HeatHealthTheme.colors
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -70,42 +337,49 @@ fun ScreenHeader(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            modifier = Modifier.weight(1f)
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = 8.dp)
         ) {
             Box(
                 modifier = Modifier
-                    .size(46.dp)
-                    .clip(CircleShape)
-                    .background(PaleAqua),
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(colors.brandGradient)
+                    .border(1.dp, colors.borderStrong.copy(alpha = 0.4f), RoundedCornerShape(14.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = title,
-                    tint = DarkTeal,
-                    modifier = Modifier.size(24.dp)
+                    tint = colors.onBrandPrimary,
+                    modifier = Modifier.size(22.dp)
                 )
             }
 
             Column {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.headlineMedium,
+                    style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
-                    color = TextPrimary
+                    color = colors.textPrimary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = TextSecondary
+                    color = colors.textSecondary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
 
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             extraAction?.invoke()
 
@@ -115,12 +389,13 @@ fun ScreenHeader(
                     modifier = Modifier
                         .size(42.dp)
                         .clip(CircleShape)
-                        .background(PaleAqua)
+                        .background(colors.surface)
+                        .border(1.dp, colors.border, CircleShape)
                 ) {
                     Icon(
                         imageVector = Icons.Default.NotificationsActive,
                         contentDescription = stringResource(R.string.smart_heat_alerts),
-                        tint = DarkTeal,
+                        tint = colors.brandPrimary,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -149,7 +424,7 @@ fun FacilityCategory.getLocalizedName(): String {
         FacilityCategory.COOL_INDOOR_SPACE -> stringResource(R.string.cat_cool_indoor)
         FacilityCategory.FIRST_AID -> stringResource(R.string.cat_first_aid)
         FacilityCategory.WASHROOM -> "Washrooms"
-        FacilityCategory.STUDY_LOUNGE -> "Study Lounges"
+        FacilityCategory.STUDY_LOUNGE -> "AC Lounges"
         FacilityCategory.MEDICAL_FACILITY -> "Medical Facilities"
     }
 }
@@ -161,6 +436,7 @@ fun SectionHeader(
     icon: ImageVector? = null,
     trailingAction: (@Composable () -> Unit)? = null
 ) {
+    val colors = HeatHealthTheme.colors
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -168,21 +444,30 @@ fun SectionHeader(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.weight(1f)
         ) {
             if (icon != null) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = DarkTeal,
-                    modifier = Modifier.size(22.dp)
-                )
+                Box(
+                    modifier = Modifier
+                        .size(30.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(colors.surfaceAccent),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = colors.brandPrimary,
+                        modifier = Modifier.size(17.dp)
+                    )
+                }
             }
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
-                color = TextPrimary
+                color = colors.textPrimary
             )
         }
 
@@ -196,18 +481,16 @@ fun RiskBadge(
     modifier: Modifier = Modifier,
     score: Double? = null
 ) {
-    val (color, bgColor) = when (level) {
-        RiskLevel.LOW -> HeatGreen to HeatGreen.copy(alpha = 0.12f)
-        RiskLevel.MODERATE -> HeatAmber to HeatAmber.copy(alpha = 0.15f)
-        RiskLevel.HIGH -> HeatOrange to HeatOrange.copy(alpha = 0.12f)
-        RiskLevel.VERY_HIGH, RiskLevel.EXTREME -> HeatRed to HeatRed.copy(alpha = 0.12f)
-        else -> DarkTeal to PaleAqua
-    }
+    val palette = HeatHealthTheme.colors.riskPalette(level)
+    val animatedBg by animateColorAsState(palette.badgeBg, tween(250), label = "badgeBg")
+    val animatedAccent by animateColorAsState(palette.accent, tween(250), label = "badgeAccent")
+    val animatedText by animateColorAsState(palette.onBadge, tween(250), label = "badgeText")
 
     Row(
         modifier = modifier
             .clip(CircleShape)
-            .background(bgColor)
+            .background(animatedBg)
+            .border(1.dp, palette.border, CircleShape)
             .padding(horizontal = 10.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -216,13 +499,17 @@ fun RiskBadge(
             modifier = Modifier
                 .size(8.dp)
                 .clip(CircleShape)
-                .background(color)
+                .background(animatedAccent)
         )
         Text(
-            text = level.getLocalizedName() + if (score != null) " ($score°C)" else "",
-            style = MaterialTheme.typography.labelSmall,
+            text = level.getLocalizedName() + if (score != null) {
+                " (${String.format(Locale.US, "%.1f", score)}°C)"
+            } else {
+                ""
+            },
+            style = MaterialTheme.typography.labelSmall.withTabularNums(),
             fontWeight = FontWeight.Bold,
-            color = color
+            color = animatedText
         )
     }
 }
@@ -230,29 +517,89 @@ fun RiskBadge(
 @Composable
 fun DataSourceBadge(
     dataSource: DataSource,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onHeroSurface: Boolean = false
 ) {
-    val (text, color, bgColor) = when (dataSource) {
-        DataSource.LIVE -> Triple(stringResource(R.string.live_data), DarkTeal, DarkTeal.copy(alpha = 0.12f))
-        DataSource.CACHED -> Triple(stringResource(R.string.cached_data_offline), HeatAmber, HeatAmber.copy(alpha = 0.15f))
-        DataSource.DEMO -> Triple(stringResource(R.string.demonstration_data), DarkTeal, PaleAqua)
-        DataSource.UNAVAILABLE -> Triple(stringResource(R.string.unavailable), StatusDanger, StatusDanger.copy(alpha = 0.12f))
+    val colors = HeatHealthTheme.colors
+    val modPalette = colors.riskPalette(RiskLevel.MODERATE)
+    val dangerPalette = colors.riskPalette(RiskLevel.VERY_HIGH)
+
+    val (text, color, bgColor) = if (onHeroSurface) {
+        when (dataSource) {
+            DataSource.LIVE -> Triple(
+                stringResource(R.string.live_data),
+                Color.White,
+                Color.White.copy(alpha = 0.18f)
+            )
+            DataSource.CACHED -> Triple(
+                stringResource(R.string.cached_data_offline),
+                Color.White,
+                Color.Black.copy(alpha = 0.28f)
+            )
+            DataSource.DEMO -> Triple(
+                stringResource(R.string.demonstration_data),
+                Color.White,
+                Color.White.copy(alpha = 0.18f)
+            )
+            DataSource.UNAVAILABLE -> Triple(
+                stringResource(R.string.unavailable),
+                Color.White,
+                Color.Black.copy(alpha = 0.35f)
+            )
+        }
+    } else {
+        when (dataSource) {
+            DataSource.LIVE -> Triple(
+                stringResource(R.string.live_data),
+                colors.brandPrimary,
+                colors.surfaceAccent
+            )
+            DataSource.CACHED -> Triple(
+                stringResource(R.string.cached_data_offline),
+                modPalette.accent,
+                modPalette.badgeBg
+            )
+            DataSource.DEMO -> Triple(
+                stringResource(R.string.demonstration_data),
+                colors.brandPrimary,
+                colors.surfaceAccent
+            )
+            DataSource.UNAVAILABLE -> Triple(
+                stringResource(R.string.unavailable),
+                dangerPalette.accent,
+                dangerPalette.badgeBg
+            )
+        }
     }
 
     Row(
         modifier = modifier
             .clip(CircleShape)
             .background(bgColor)
+            .border(
+                width = 1.dp,
+                color = if (onHeroSurface) Color.White.copy(alpha = 0.25f) else color.copy(alpha = 0.22f),
+                shape = CircleShape
+            )
             .padding(horizontal = 10.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
     ) {
-        Icon(
-            imageVector = Icons.Default.Info,
-            contentDescription = text,
-            tint = color,
-            modifier = Modifier.size(14.dp)
-        )
+        if (dataSource == DataSource.LIVE) {
+            Box(
+                modifier = Modifier
+                    .size(7.dp)
+                    .clip(CircleShape)
+                    .background(if (onHeroSurface) Color.White else colors.statusSuccess)
+            )
+        } else {
+            Icon(
+                imageVector = Icons.Default.Info,
+                contentDescription = text,
+                tint = color,
+                modifier = Modifier.size(13.dp)
+            )
+        }
         Text(
             text = text,
             style = MaterialTheme.typography.labelSmall,
@@ -270,21 +617,30 @@ fun PrimaryButton(
     enabled: Boolean = true,
     icon: ImageVector? = null
 ) {
+    val colors = HeatHealthTheme.colors
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.height(50.dp),
+        modifier = modifier.defaultMinSize(minHeight = 48.dp),
         shape = CircleShape,
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = DarkTeal,
-            contentColor = SurfaceWhite
+            containerColor = colors.brandGradientStart,
+            contentColor = colors.onBrandPrimary,
+            disabledContainerColor = colors.surfaceTonal,
+            disabledContentColor = colors.textMuted
         )
     ) {
         if (icon != null) {
             Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(8.dp))
         }
-        Text(text = text, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+        Text(
+            text = text,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center
+        )
     }
 }
 
@@ -296,21 +652,29 @@ fun SecondaryButton(
     enabled: Boolean = true,
     icon: ImageVector? = null
 ) {
+    val colors = HeatHealthTheme.colors
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.height(50.dp),
+        modifier = modifier.defaultMinSize(minHeight = 48.dp),
         shape = CircleShape,
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
+        border = BorderStroke(1.dp, colors.borderStrong),
         colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = PaleAqua.copy(alpha = 0.5f),
-            contentColor = DarkTeal
+            containerColor = colors.surfaceAccent.copy(alpha = 0.65f),
+            contentColor = colors.brandPrimary
         )
     ) {
         if (icon != null) {
             Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(8.dp))
         }
-        Text(text = text, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+        Text(
+            text = text,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center
+        )
     }
 }
 
@@ -321,13 +685,11 @@ fun ErrorCardView(
     onLoadSample: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .border(1.dp, BorderLight, RoundedCornerShape(24.dp)),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    val colors = HeatHealthTheme.colors
+    val dangerPalette = colors.riskPalette(RiskLevel.VERY_HIGH)
+    HeatHealthCard(
+        modifier = modifier,
+        containerColor = colors.surface
     ) {
         Column(
             modifier = Modifier
@@ -340,13 +702,13 @@ fun ErrorCardView(
                 modifier = Modifier
                     .size(56.dp)
                     .clip(CircleShape)
-                    .background(StatusDanger.copy(alpha = 0.12f)),
+                    .background(dangerPalette.badgeBg),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Default.CloudOff,
                     contentDescription = null,
-                    tint = StatusDanger,
+                    tint = dangerPalette.accent,
                     modifier = Modifier.size(28.dp)
                 )
             }
@@ -355,30 +717,34 @@ fun ErrorCardView(
                 text = stringResource(R.string.backend_connection_issue),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
-                color = TextPrimary
+                color = colors.textPrimary,
+                textAlign = TextAlign.Center
             )
 
             Text(
                 text = errorMessage,
                 style = MaterialTheme.typography.bodyMedium,
-                color = TextSecondary,
+                color = colors.textSecondary,
                 textAlign = TextAlign.Center
             )
 
             Spacer(modifier = Modifier.height(4.dp))
 
             Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 PrimaryButton(
                     text = stringResource(R.string.btn_retry),
                     onClick = onRetry,
-                    icon = Icons.Default.Refresh
+                    icon = Icons.Default.Refresh,
+                    modifier = Modifier.weight(1f)
                 )
 
                 SecondaryButton(
                     text = stringResource(R.string.btn_view_offline_demo),
-                    onClick = onLoadSample
+                    onClick = onLoadSample,
+                    modifier = Modifier.weight(1f)
                 )
             }
         }

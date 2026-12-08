@@ -40,7 +40,10 @@ data class AcademicWellbeingUiState(
     val sortOrder: String = "Deadline",
     val availableStudyHoursPerDay: Float? = 6.0f,
     val isLoading: Boolean = false,
-    val userMessage: String? = null
+    val userMessage: String? = null,
+    val forecastedPeakTempC: Int? = null,
+    val peakHeatWindow: String = "12:00 – 16:00",
+    val locationLabel: String = ""
 )
 
 class AcademicWellbeingViewModel(application: Application) : AndroidViewModel(application) {
@@ -48,14 +51,57 @@ class AcademicWellbeingViewModel(application: Application) : AndroidViewModel(ap
     private val db = HeatHealthDatabase.getDatabase(application)
     private val academicRepository = AcademicScheduleRepository(db.academicEventDao())
     private val wellbeingRepository = WellbeingRepository(db.wellbeingEntryDao())
+    private val userPrefsRepo = com.heathealth.app.data.local.datastore.UserPreferencesRepository(application)
+    private val heatRepository = com.heathealth.app.data.repository.HeatHealthRepository(
+        heatRiskLogDao = db.heatRiskLogDao(),
+        alertLogDao = db.alertLogDao()
+    )
 
     private val _uiState = MutableStateFlow(AcademicWellbeingUiState(isLoading = true))
     val uiState: StateFlow<AcademicWellbeingUiState> = _uiState.asStateFlow()
 
     private val _filterState = MutableStateFlow(FilterState())
+    private val _forecastTempC = MutableStateFlow<Int?>(null)
+    private val _peakWindow = MutableStateFlow("12:00 – 16:00")
+    private val _locationLabel = MutableStateFlow("")
 
     init {
         observeData()
+        loadHeatForecastContext()
+    }
+
+    private fun loadHeatForecastContext() {
+        viewModelScope.launch {
+            try {
+                var lat = 12.9716
+                var lng = 77.5946
+                var label = "Campus"
+                userPrefsRepo.userPreferencesFlow.collect { prefs ->
+                    if (prefs.lastLatitude != 0.0 && prefs.lastLongitude != 0.0) {
+                        lat = prefs.lastLatitude
+                        lng = prefs.lastLongitude
+                        label = prefs.lastLocationLabel.ifBlank { "Campus" }
+                    }
+                    val result = heatRepository.fetchHeatRiskData(lat, lng, label)
+                    result.getOrNull()?.let { dash ->
+                        val maxHourly = dash.hourlyForecast.maxByOrNull { it.feelsLikeCelsius }
+                        val peakTemp = dash.weatherData.maxTemperatureCelsius
+                            ?: maxHourly?.temperatureCelsius
+                            ?: dash.weatherData.temperatureCelsius
+                        _forecastTempC.value = peakTemp
+                        _locationLabel.value = dash.locationLabel
+                        if (maxHourly != null) {
+                            val startHour = maxHourly.time.substringBefore(":").toIntOrNull() ?: 13
+                            val endHour = (startHour + 3).coerceAtMost(23)
+                            _peakWindow.value = String.format("%02d:00 – %02d:00", startHour, endHour)
+                        }
+                    }
+                    return@collect
+                }
+            } catch (_: Throwable) {
+                // Keep defaults cleanly if offline
+            }
+        }
     }
 
     private fun observeData() {
@@ -63,8 +109,10 @@ class AcademicWellbeingViewModel(application: Application) : AndroidViewModel(ap
             combine(
                 academicRepository.allEventsFlow,
                 wellbeingRepository.allEntriesFlow,
-                _filterState
-            ) { events, entries, filters ->
+                _filterState,
+                _forecastTempC,
+                _peakWindow
+            ) { events, entries, filters, peakTemp, peakWin ->
                 val todayStr = LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE)
                 val todayCheckIn = entries.find { it.date == todayStr }
                 val recentCheckIns = entries.take(7)
@@ -93,7 +141,10 @@ class AcademicWellbeingViewModel(application: Application) : AndroidViewModel(ap
                     sortOrder = filters.sort,
                     availableStudyHoursPerDay = filters.availableStudyHours,
                     isLoading = false,
-                    userMessage = _uiState.value.userMessage
+                    userMessage = _uiState.value.userMessage,
+                    forecastedPeakTempC = peakTemp,
+                    peakHeatWindow = peakWin,
+                    locationLabel = _locationLabel.value
                 )
             }.collect { newState ->
                 _uiState.value = newState

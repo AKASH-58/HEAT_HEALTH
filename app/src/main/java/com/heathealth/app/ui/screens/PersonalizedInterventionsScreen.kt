@@ -83,19 +83,7 @@ import com.heathealth.app.data.model.InterventionCategory
 import com.heathealth.app.data.model.InterventionPriority
 import com.heathealth.app.data.model.InterventionStatus
 import com.heathealth.app.data.model.PersonalizedIntervention
-import com.heathealth.app.ui.theme.BackgroundLight
-import com.heathealth.app.ui.theme.BorderLight
-import com.heathealth.app.ui.theme.DeepNavy
-import com.heathealth.app.ui.theme.HeatAmber
-import com.heathealth.app.ui.theme.HeatGreen
-import com.heathealth.app.ui.theme.HeatOrange
-import com.heathealth.app.ui.theme.HeatRed
-import com.heathealth.app.ui.theme.PrimaryBlue
-import com.heathealth.app.ui.theme.PrimaryBlueDark
-import com.heathealth.app.ui.theme.PrimaryBlueLight
-import com.heathealth.app.ui.theme.SurfaceWhite
-import com.heathealth.app.ui.theme.TextPrimary
-import com.heathealth.app.ui.theme.TextSecondary
+import com.heathealth.app.data.model.RiskLevel
 import com.heathealth.app.util.PrioritizedTask
 import com.heathealth.app.util.StudyPlannerSummary
 import com.heathealth.app.viewmodel.PersonalizedInterventionViewModel
@@ -103,12 +91,16 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import com.heathealth.app.ui.theme.HeatHealthTheme
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PersonalizedInterventionsScreen(
     viewModel: PersonalizedInterventionViewModel = viewModel(),
     onNavigateBack: (() -> Unit)? = null
 ) {
+    val colors = HeatHealthTheme.colors
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     var selectedEventForModal by remember { mutableStateOf<String?>(null) }
@@ -131,12 +123,12 @@ fun PersonalizedInterventionsScreen(
                             text = "Personalized Interventions",
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp,
-                            color = SurfaceWhite
+                            color = colors.textPrimary
                         )
                         Text(
                             text = "Action Recommendations & Study Pacing",
                             fontSize = 12.sp,
-                            color = SurfaceWhite.copy(alpha = 0.8f)
+                            color = colors.textSecondary
                         )
                     }
                 },
@@ -144,9 +136,9 @@ fun PersonalizedInterventionsScreen(
                     if (onNavigateBack != null) {
                         IconButton(onClick = onNavigateBack) {
                             Icon(
-                                imageVector = Icons.Default.ArrowBack,
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = "Back",
-                                tint = SurfaceWhite
+                                tint = colors.brandPrimary
                             )
                         }
                     }
@@ -156,14 +148,14 @@ fun PersonalizedInterventionsScreen(
                         Icon(
                             imageVector = Icons.Default.Refresh,
                             contentDescription = "Refresh Recommendations",
-                            tint = SurfaceWhite
+                            tint = colors.brandPrimary
                         )
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = DeepNavy)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.surface)
             )
         },
-        containerColor = BackgroundLight
+        containerColor = colors.background
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -173,13 +165,13 @@ fun PersonalizedInterventionsScreen(
             // Navigation Tab Bar
             TabRow(
                 selectedTabIndex = uiState.selectedTab,
-                containerColor = SurfaceWhite,
-                contentColor = PrimaryBlue,
+                containerColor = colors.surface,
+                contentColor = colors.brandPrimary,
                 indicator = { tabPositions ->
                     if (uiState.selectedTab < tabPositions.size) {
                         TabRowDefaults.SecondaryIndicator(
                             Modifier.tabIndicatorOffset(tabPositions[uiState.selectedTab]),
-                            color = PrimaryBlue
+                            color = colors.brandPrimary
                         )
                     }
                 }
@@ -196,12 +188,12 @@ fun PersonalizedInterventionsScreen(
                                     modifier = Modifier
                                         .size(18.dp)
                                         .clip(CircleShape)
-                                        .background(PrimaryBlue),
+                                        .background(colors.brandPrimary),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
                                         text = "${uiState.activeInterventions.size}",
-                                        color = SurfaceWhite,
+                                        color = colors.onBrandPrimary,
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold
                                     )
@@ -255,8 +247,10 @@ fun PersonalizedInterventionsScreen(
                                         onClick = { viewModel.setCategoryFilter(cat) },
                                         label = { Text(cat, fontSize = 12.sp) },
                                         colors = FilterChipDefaults.filterChipColors(
-                                            selectedContainerColor = PrimaryBlue,
-                                            selectedLabelColor = SurfaceWhite
+                                            selectedContainerColor = colors.brandPrimary,
+                                            selectedLabelColor = colors.onBrandPrimary,
+                                            containerColor = colors.surfaceTonal,
+                                            labelColor = colors.textPrimary
                                         )
                                     )
                                 }
@@ -279,7 +273,7 @@ fun PersonalizedInterventionsScreen(
                                         text = "High Priority Recommendations (${highPriorityList.size})",
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 15.sp,
-                                        color = HeatRed
+                                        color = colors.statusDanger
                                     )
                                 }
                                 items(highPriorityList, key = { it.id }) { item ->
@@ -298,7 +292,7 @@ fun PersonalizedInterventionsScreen(
                                         text = "Medium Priority Recommendations (${mediumPriorityList.size})",
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 15.sp,
-                                        color = HeatOrange
+                                        color = colors.riskPalette(RiskLevel.HIGH).accent
                                     )
                                 }
                                 items(mediumPriorityList, key = { it.id }) { item ->
@@ -317,7 +311,7 @@ fun PersonalizedInterventionsScreen(
                                         text = "General Well-being & Pacing Recommendations (${lowPriorityList.size})",
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 15.sp,
-                                        color = HeatGreen
+                                        color = colors.statusSuccess
                                     )
                                 }
                                 items(lowPriorityList, key = { it.id }) { item ->
@@ -342,12 +336,13 @@ fun PersonalizedInterventionsScreen(
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(SurfaceWhite)
+                                        .clip(RoundedCornerShape(18.dp))
+                                        .background(colors.surface)
+                                        .border(1.dp, colors.border, RoundedCornerShape(18.dp))
                                         .padding(20.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Text("No pending academic tasks scheduled.", fontSize = 13.sp, color = TextSecondary)
+                                    Text("No pending academic tasks scheduled.", fontSize = 13.sp, color = colors.textSecondary)
                                 }
                             }
                         } else {
@@ -367,8 +362,10 @@ fun PersonalizedInterventionsScreen(
                                         onClick = { historyFilter = f },
                                         label = { Text(f, fontSize = 12.sp) },
                                         colors = FilterChipDefaults.filterChipColors(
-                                            selectedContainerColor = PrimaryBlue,
-                                            selectedLabelColor = SurfaceWhite
+                                            selectedContainerColor = colors.brandPrimary,
+                                            selectedLabelColor = colors.onBrandPrimary,
+                                            containerColor = colors.surfaceTonal,
+                                            labelColor = colors.textPrimary
                                         )
                                     )
                                 }
@@ -387,12 +384,13 @@ fun PersonalizedInterventionsScreen(
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(SurfaceWhite)
+                                        .clip(RoundedCornerShape(18.dp))
+                                        .background(colors.surface)
+                                        .border(1.dp, colors.border, RoundedCornerShape(18.dp))
                                         .padding(20.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Text("No historical interventions match the selected filter.", fontSize = 13.sp, color = TextSecondary)
+                                    Text("No historical interventions match the selected filter.", fontSize = 13.sp, color = colors.textSecondary)
                                 }
                             }
                         } else {
@@ -409,22 +407,23 @@ fun PersonalizedInterventionsScreen(
 
 @Composable
 fun NonClinicalInterventionNoticeCard() {
+    val colors = HeatHealthTheme.colors
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = PrimaryBlueLight),
-        border = androidx.compose.foundation.BorderStroke(1.dp, PrimaryBlue.copy(alpha = 0.25f))
+        colors = CardDefaults.cardColors(containerColor = colors.surfaceAccent.copy(alpha = 0.7f)),
+        border = androidx.compose.foundation.BorderStroke(1.dp, colors.borderStrong)
     ) {
         Row(
             modifier = Modifier.padding(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(imageVector = Icons.Default.Info, contentDescription = null, tint = PrimaryBlue, modifier = Modifier.size(22.dp))
+            Icon(imageVector = Icons.Default.Info, contentDescription = null, tint = colors.brandPrimary, modifier = Modifier.size(22.dp))
             Spacer(modifier = Modifier.width(10.dp))
             Text(
                 text = "Educational Prototype Notice: Recommendations are voluntary study planning and rest pacing suggestions derived from your schedule and check-in trends. They do NOT constitute medical treatment or psychological diagnosis.",
                 fontSize = 11.sp,
-                color = TextSecondary,
+                color = colors.textSecondary,
                 lineHeight = 16.sp
             )
         }
@@ -438,23 +437,26 @@ fun InterventionOverviewCard(
     completedCount: Int,
     dismissedCount: Int
 ) {
+    val colors = HeatHealthTheme.colors
+    val highPalette = colors.riskPalette(RiskLevel.HIGH)
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        border = androidx.compose.foundation.BorderStroke(1.dp, colors.border),
+        colors = CardDefaults.cardColors(containerColor = colors.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
                 text = "Intervention Engine Overview",
                 fontWeight = FontWeight.Bold,
                 fontSize = 16.sp,
-                color = TextPrimary
+                color = colors.textPrimary
             )
             Text(
                 text = "Practical actions to balance academic preparation and recovery",
                 fontSize = 11.sp,
-                color = TextSecondary
+                color = colors.textSecondary
             )
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -466,52 +468,52 @@ fun InterventionOverviewCard(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(PrimaryBlueLight)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(colors.surfaceAccent)
                         .padding(8.dp)
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-                        Text("Active", fontSize = 10.sp, color = TextSecondary)
-                        Text("$activeCount", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = PrimaryBlue)
+                        Text("Active", fontSize = 10.sp, color = colors.textSecondary)
+                        Text("$activeCount", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = colors.brandPrimary)
                     }
                 }
 
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(if (highPriorityCount > 0) HeatRed.copy(alpha = 0.12f) else BackgroundLight)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (highPriorityCount > 0) colors.statusDanger.copy(alpha = 0.12f) else colors.surfaceTonal)
                         .padding(8.dp)
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-                        Text("High Priority", fontSize = 10.sp, color = TextSecondary)
-                        Text("$highPriorityCount", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = if (highPriorityCount > 0) HeatRed else TextPrimary)
+                        Text("High Priority", fontSize = 10.sp, color = colors.textSecondary)
+                        Text("$highPriorityCount", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = if (highPriorityCount > 0) colors.statusDanger else colors.textPrimary)
                     }
                 }
 
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(HeatGreen.copy(alpha = 0.12f))
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(colors.statusSuccess.copy(alpha = 0.12f))
                         .padding(8.dp)
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-                        Text("Completed", fontSize = 10.sp, color = TextSecondary)
-                        Text("$completedCount", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = HeatGreen)
+                        Text("Completed", fontSize = 10.sp, color = colors.textSecondary)
+                        Text("$completedCount", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = colors.statusSuccess)
                     }
                 }
 
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(HeatOrange.copy(alpha = 0.12f))
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(highPalette.badgeBg)
                         .padding(8.dp)
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-                        Text("Dismissed", fontSize = 10.sp, color = TextSecondary)
-                        Text("$dismissedCount", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = HeatOrange)
+                        Text("Dismissed", fontSize = 10.sp, color = colors.textSecondary)
+                        Text("$dismissedCount", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = highPalette.accent)
                     }
                 }
             }
@@ -526,10 +528,11 @@ fun ActiveInterventionCard(
     onDismiss: () -> Unit,
     onViewRelatedEvent: (String) -> Unit
 ) {
-    val (prioBg, prioColor) = when (intervention.priority) {
-        InterventionPriority.HIGH -> Pair(HeatRed.copy(alpha = 0.15f), HeatRed)
-        InterventionPriority.MEDIUM -> Pair(HeatOrange.copy(alpha = 0.15f), HeatOrange)
-        InterventionPriority.LOW -> Pair(HeatGreen.copy(alpha = 0.15f), HeatGreen)
+    val colors = HeatHealthTheme.colors
+    val palette = when (intervention.priority) {
+        InterventionPriority.HIGH -> colors.riskPalette(RiskLevel.VERY_HIGH)
+        InterventionPriority.MEDIUM -> colors.riskPalette(RiskLevel.HIGH)
+        InterventionPriority.LOW -> colors.riskPalette(RiskLevel.LOW)
     }
 
     val icon = when (intervention.category) {
@@ -542,9 +545,10 @@ fun ActiveInterventionCard(
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        shape = RoundedCornerShape(22.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, colors.border),
+        colors = CardDefaults.cardColors(containerColor = colors.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -553,13 +557,13 @@ fun ActiveInterventionCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                    Icon(imageVector = icon, contentDescription = null, tint = PrimaryBlue, modifier = Modifier.size(20.dp))
+                    Icon(imageVector = icon, contentDescription = null, tint = colors.brandPrimary, modifier = Modifier.size(20.dp))
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = intervention.title,
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
-                        color = TextPrimary,
+                        color = colors.textPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -567,26 +571,26 @@ fun ActiveInterventionCard(
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
-                        .background(prioBg)
+                        .background(palette.badgeBg)
                         .padding(horizontal = 8.dp, vertical = 3.dp)
                 ) {
                     Text(
                         text = "${intervention.priority.name} PRIORITY",
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
-                        color = prioColor
+                        color = palette.accent
                     )
                 }
             }
 
             Spacer(modifier = Modifier.height(8.dp))
-            Text(text = intervention.description, fontSize = 13.sp, color = TextSecondary, lineHeight = 18.sp)
+            Text(text = intervention.description, fontSize = 13.sp, color = colors.textSecondary, lineHeight = 18.sp)
 
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = "Why this is recommended: ${intervention.reason}",
                 fontSize = 12.sp,
-                color = TextPrimary,
+                color = colors.textPrimary,
                 fontWeight = FontWeight.SemiBold
             )
 
@@ -595,18 +599,18 @@ fun ActiveInterventionCard(
                 Spacer(modifier = Modifier.height(6.dp))
                 Row(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(PrimaryBlueLight.copy(alpha = 0.5f))
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(colors.surfaceAccent)
                         .clickable { onViewRelatedEvent(intervention.relatedAcademicEventIds.first()) }
                         .padding(horizontal = 8.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(imageVector = Icons.Default.Event, contentDescription = null, tint = PrimaryBlue, modifier = Modifier.size(14.dp))
+                    Icon(imageVector = Icons.Default.Event, contentDescription = null, tint = colors.brandPrimary, modifier = Modifier.size(14.dp))
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = "Related Academic Task (${intervention.relatedAcademicEventIds.size})",
                         fontSize = 11.sp,
-                        color = PrimaryBlueDark,
+                        color = colors.brandPrimary,
                         fontWeight = FontWeight.SemiBold
                     )
                 }
@@ -616,23 +620,23 @@ fun ActiveInterventionCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(PrimaryBlueLight)
-                    .padding(10.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(colors.surfaceAccent)
+                    .padding(12.dp)
             ) {
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(imageVector = Icons.Default.Lightbulb, contentDescription = null, tint = PrimaryBlue, modifier = Modifier.size(16.dp))
+                        Icon(imageVector = Icons.Default.Lightbulb, contentDescription = null, tint = colors.brandPrimary, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = "Suggested Action Step (Est. ${intervention.estimatedDurationMinutes} mins)",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
-                            color = PrimaryBlueDark
+                            color = colors.brandPrimary
                         )
                     }
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text(intervention.recommendedAction, fontSize = 12.sp, color = TextPrimary)
+                    Text(intervention.recommendedAction, fontSize = 12.sp, color = colors.textPrimary)
                 }
             }
 
@@ -644,17 +648,19 @@ fun ActiveInterventionCard(
             ) {
                 OutlinedButton(
                     onClick = onDismiss,
-                    modifier = Modifier.height(36.dp)
+                    modifier = Modifier.height(36.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, colors.borderStrong)
                 ) {
                     Icon(imageVector = Icons.Default.Close, contentDescription = null, modifier = Modifier.size(14.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Dismiss", fontSize = 11.sp)
+                    Text("Dismiss", fontSize = 11.sp, color = colors.textSecondary)
                 }
                 Spacer(modifier = Modifier.width(8.dp))
                 Button(
                     onClick = onComplete,
-                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue),
-                    modifier = Modifier.height(36.dp)
+                    colors = ButtonDefaults.buttonColors(containerColor = colors.brandPrimary, contentColor = colors.onBrandPrimary),
+                    modifier = Modifier.height(36.dp),
+                    shape = CircleShape
                 ) {
                     Icon(imageVector = Icons.Default.Check, contentDescription = null, modifier = Modifier.size(14.dp))
                     Spacer(modifier = Modifier.width(4.dp))
@@ -667,23 +673,26 @@ fun ActiveInterventionCard(
 
 @Composable
 fun StudyPlannerSummaryCard(summary: StudyPlannerSummary?) {
+    val colors = HeatHealthTheme.colors
+    val highPalette = colors.riskPalette(RiskLevel.HIGH)
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        shape = RoundedCornerShape(22.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, colors.border),
+        colors = CardDefaults.cardColors(containerColor = colors.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
                 text = "Study Prioritization Engine",
                 fontWeight = FontWeight.Bold,
                 fontSize = 16.sp,
-                color = TextPrimary
+                color = colors.textPrimary
             )
             Text(
                 text = summary?.pacingAdvice ?: "Analyzing study load...",
                 fontSize = 12.sp,
-                color = TextSecondary
+                color = colors.textSecondary
             )
 
             if (summary?.highestPriorityTask != null) {
@@ -691,20 +700,21 @@ fun StudyPlannerSummaryCard(summary: StudyPlannerSummary?) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(HeatOrange.copy(alpha = 0.12f))
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(highPalette.cardBg)
+                        .border(1.dp, highPalette.border, RoundedCornerShape(14.dp))
                         .padding(12.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(imageVector = Icons.Default.Star, contentDescription = null, tint = HeatOrange, modifier = Modifier.size(20.dp))
+                        Icon(imageVector = Icons.Default.Star, contentDescription = null, tint = highPalette.accent, modifier = Modifier.size(20.dp))
                         Spacer(modifier = Modifier.width(8.dp))
                         Column {
-                            Text("Top Priority Focus Today:", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = HeatOrange)
+                            Text("Top Priority Focus Today:", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = highPalette.accent)
                             Text(
                                 text = "${summary.highestPriorityTask.event.title} (${summary.highestPriorityTask.event.subject})",
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp,
-                                color = TextPrimary
+                                color = colors.textPrimary
                             )
                         }
                     }
@@ -716,11 +726,12 @@ fun StudyPlannerSummaryCard(summary: StudyPlannerSummary?) {
 
 @Composable
 fun PrioritizedTaskCard(task: PrioritizedTask) {
+    val colors = HeatHealthTheme.colors
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(10.dp),
-        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
-        border = androidx.compose.foundation.BorderStroke(1.dp, BorderLight)
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = colors.surface),
+        border = androidx.compose.foundation.BorderStroke(1.dp, colors.border)
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Row(
@@ -733,17 +744,17 @@ fun PrioritizedTaskCard(task: PrioritizedTask) {
                         modifier = Modifier
                             .size(24.dp)
                             .clip(CircleShape)
-                            .background(PrimaryBlue),
+                            .background(colors.brandPrimary),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("#${task.priorityRank}", color = SurfaceWhite, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("#${task.priorityRank}", color = colors.onBrandPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = task.event.title,
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp,
-                        color = TextPrimary,
+                        color = colors.textPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -752,7 +763,7 @@ fun PrioritizedTaskCard(task: PrioritizedTask) {
                     text = "Urgency: ${task.urgencyScore}/100",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    color = if (task.urgencyScore >= 60) HeatRed else PrimaryBlue
+                    color = if (task.urgencyScore >= 60) colors.statusDanger else colors.brandPrimary
                 )
             }
 
@@ -760,14 +771,14 @@ fun PrioritizedTaskCard(task: PrioritizedTask) {
             Text(
                 text = "${task.event.subject} • ${task.event.eventType} • Due: ${task.event.dueDate} (${task.daysRemaining} days left)",
                 fontSize = 12.sp,
-                color = TextSecondary
+                color = colors.textSecondary
             )
 
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = "Recommendation: ${task.recommendation}",
                 fontSize = 12.sp,
-                color = TextPrimary,
+                color = colors.textPrimary,
                 fontWeight = FontWeight.SemiBold
             )
         }
@@ -776,6 +787,7 @@ fun PrioritizedTaskCard(task: PrioritizedTask) {
 
 @Composable
 fun HistoryInterventionCard(intervention: PersonalizedIntervention) {
+    val colors = HeatHealthTheme.colors
     val dateStr = try {
         SimpleDateFormat("MMM d, yyyy 'at' HH:mm", Locale.getDefault()).format(Date(intervention.createdAt))
     } catch (e: Exception) {
@@ -783,25 +795,25 @@ fun HistoryInterventionCard(intervention: PersonalizedIntervention) {
     }
 
     val statusColor = when (intervention.status) {
-        InterventionStatus.COMPLETED -> HeatGreen
-        InterventionStatus.DISMISSED -> HeatOrange
-        InterventionStatus.SUPERSEDED -> TextSecondary
-        else -> TextSecondary
+        InterventionStatus.COMPLETED -> colors.statusSuccess
+        InterventionStatus.DISMISSED -> colors.riskPalette(RiskLevel.HIGH).accent
+        InterventionStatus.SUPERSEDED -> colors.textSecondary
+        else -> colors.textSecondary
     }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(10.dp),
-        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
-        border = androidx.compose.foundation.BorderStroke(1.dp, BorderLight)
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = colors.surface),
+        border = androidx.compose.foundation.BorderStroke(1.dp, colors.border)
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
+        Column(modifier = Modifier.padding(14.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(text = intervention.title, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = TextPrimary, modifier = Modifier.weight(1f))
+                Text(text = intervention.title, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = colors.textPrimary, modifier = Modifier.weight(1f))
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
@@ -812,22 +824,24 @@ fun HistoryInterventionCard(intervention: PersonalizedIntervention) {
                 }
             }
             Spacer(modifier = Modifier.height(4.dp))
-            Text(text = intervention.description, fontSize = 12.sp, color = TextSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(text = intervention.description, fontSize = 12.sp, color = colors.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Spacer(modifier = Modifier.height(4.dp))
-            Text(text = "Reason: ${intervention.reason}", fontSize = 11.sp, color = TextPrimary)
+            Text(text = "Reason: ${intervention.reason}", fontSize = 11.sp, color = colors.textPrimary)
             Spacer(modifier = Modifier.height(4.dp))
-            Text(text = "Recorded: $dateStr", fontSize = 10.sp, color = TextSecondary)
+            Text(text = "Recorded: $dateStr", fontSize = 10.sp, color = colors.textSecondary)
         }
     }
 }
 
 @Composable
 fun EmptyInterventionsCard() {
+    val colors = HeatHealthTheme.colors
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        shape = RoundedCornerShape(22.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, colors.border),
+        colors = CardDefaults.cardColors(containerColor = colors.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(
             modifier = Modifier
@@ -835,11 +849,11 @@ fun EmptyInterventionsCard() {
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Icon(imageVector = Icons.Default.CheckCircle, contentDescription = null, tint = HeatGreen, modifier = Modifier.size(40.dp))
+            Icon(imageVector = Icons.Default.CheckCircle, contentDescription = null, tint = colors.statusSuccess, modifier = Modifier.size(40.dp))
             Spacer(modifier = Modifier.height(12.dp))
-            Text("No Active Interventions Required", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = TextPrimary)
+            Text("No Active Interventions Required", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = colors.textPrimary)
             Spacer(modifier = Modifier.height(4.dp))
-            Text("Your academic schedule and well-being check-ins currently indicate balanced preparation.", fontSize = 12.sp, color = TextSecondary)
+            Text("Your academic schedule and well-being check-ins currently indicate balanced preparation.", fontSize = 12.sp, color = colors.textSecondary)
         }
     }
 }
