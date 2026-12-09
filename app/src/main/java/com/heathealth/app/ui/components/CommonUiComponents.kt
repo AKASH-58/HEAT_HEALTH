@@ -182,6 +182,28 @@ fun DashboardSkeletonPlaceholder(modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         HeatHealthCard(containerColor = colors.surface) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                androidx.compose.material3.CircularProgressIndicator(
+                    modifier = Modifier.size(20.dp),
+                    color = colors.brandPrimary,
+                    strokeWidth = 2.5.dp
+                )
+                Text(
+                    text = "Fetching live weather data...",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.brandPrimary
+                )
+            }
+        }
+
+        HeatHealthCard(containerColor = colors.surface) {
             Column(
                 modifier = Modifier.padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)

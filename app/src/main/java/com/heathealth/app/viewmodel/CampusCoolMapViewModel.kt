@@ -252,6 +252,19 @@ class CampusCoolMapViewModel @JvmOverloads constructor(
         _uiState.value = _uiState.value.copy(isFacilityDetailsDialogOpen = false)
     }
 
+    fun deleteFacility(facilityId: String) {
+        val currentFacilities = _uiState.value.facilities.filterNot { it.id == facilityId }
+        _uiState.value = _uiState.value.copy(
+            facilities = currentFacilities,
+            selectedFacility = null,
+            isFacilityDetailsDialogOpen = false
+        )
+        viewModelScope.launch {
+            repository.deleteFacility(facilityId)
+            loadFacilities()
+        }
+    }
+
     fun submitNewFacility(
         name: String,
         category: String,

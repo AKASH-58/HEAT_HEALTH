@@ -221,6 +221,7 @@ class RiskHistoryViewModelTest {
             override suspend fun addCampusFacility(request: com.heathealth.app.network.dto.AddFacilityRequestDto): com.heathealth.app.network.dto.CampusFacilityDto = throw UnsupportedOperationException()
             override suspend fun updateFacilityStatus(facilityId: String, request: com.heathealth.app.network.dto.ReportStatusRequestDto): com.heathealth.app.network.dto.CampusFacilityDto = throw UnsupportedOperationException()
             override suspend fun editCampusFacility(facilityId: String, request: com.heathealth.app.network.dto.EditFacilityRequestDto): com.heathealth.app.network.dto.CampusFacilityDto = throw UnsupportedOperationException()
+            override suspend fun deleteCampusFacility(facilityId: String): Map<String, Any> = mapOf("status" to "success")
             override suspend fun getFacilityEditLogs(facilityId: String): com.heathealth.app.network.dto.FacilityEditLogsResponseDto = throw UnsupportedOperationException()
             override suspend fun restoreFacilityVersion(facilityId: String, logId: String): com.heathealth.app.network.dto.CampusFacilityDto = throw UnsupportedOperationException()
             override suspend fun getAlertHistory(limit: Int, offset: Int): com.heathealth.app.network.dto.AlertHistoryResponseDto = throw UnsupportedOperationException()

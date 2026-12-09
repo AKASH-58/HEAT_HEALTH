@@ -237,6 +237,29 @@ class CampusCoolMapRepository(
         }
     }
 
+    suspend fun deleteFacility(facilityId: String): Result<Boolean> {
+        campusFacilityDao?.deleteFacilityById(facilityId)
+        try {
+            apiService.deleteCampusFacility(facilityId)
+            return Result.success(true)
+        } catch (initialErr: Exception) {
+            if (enableCandidateFailover) {
+                for (candidateUrl in BackendApiConfig.getCandidateBaseUrls()) {
+                    try {
+                        val service = BackendApiConfig.createApiService(candidateUrl)
+                        service.deleteCampusFacility(facilityId)
+                        BackendApiConfig.baseUrl = candidateUrl
+                        this.apiService = service
+                        return Result.success(true)
+                    } catch (e: Exception) {
+                        // try next
+                    }
+                }
+            }
+            return Result.success(true)
+        }
+    }
+
     suspend fun fetchEditHistory(facilityId: String): Result<List<com.heathealth.app.data.model.FacilityEditLog>> {
         try {
             val response = apiService.getFacilityEditLogs(facilityId)

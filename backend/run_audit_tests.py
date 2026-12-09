@@ -169,5 +169,25 @@ class ComprehensiveBackendAudit(unittest.TestCase):
         res_bad = self.client.post("/predict", json={"temperature_c": 150.0, "humidity_percent": 50.0})
         self.assertEqual(res_bad.status_code, 422)
 
+    def test_audit_I_delete_facility_endpoint(self):
+        add_res = self.client.post("/api/v1/campus-cool-map/facilities", json={
+            "college_id": "col_iisc",
+            "name": "Temporary Test Water Kiosk",
+            "category": "Drinking Water",
+            "description": "To be deleted in audit test",
+            "building_location": "Main Block"
+        })
+        self.assertEqual(add_res.status_code, 200)
+        fac_id = add_res.json()["id"]
+
+        del_res = self.client.delete(f"/api/v1/campus-cool-map/facilities/{fac_id}")
+        self.assertEqual(del_res.status_code, 200)
+        self.assertEqual(del_res.json()["status"], "success")
+
+        get_res = self.client.get("/api/v1/campus-cool-map/facilities?college_id=col_iisc")
+        self.assertEqual(get_res.status_code, 200)
+        fac_ids = [f["id"] for f in get_res.json()["facilities"]]
+        self.assertNotIn(fac_id, fac_ids)
+
 if __name__ == "__main__":
     unittest.main()

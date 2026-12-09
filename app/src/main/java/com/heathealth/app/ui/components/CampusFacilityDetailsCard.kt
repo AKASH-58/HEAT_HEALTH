@@ -29,12 +29,14 @@ import androidx.compose.material.icons.filled.Accessible
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Directions
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.NearMe
 import androidx.compose.material.icons.filled.ReportProblem
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -45,7 +47,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -70,10 +75,59 @@ fun CampusFacilityDetailsContent(
     onEditFacilityClicked: (() -> Unit)? = null,
     onReportProblemClicked: (() -> Unit)? = null,
     onViewHistoryClicked: (() -> Unit)? = null,
+    onDeleteFacilityClicked: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val colors = HeatHealthTheme.colors
+    var showDeleteConfirmation by remember { mutableStateOf(false) }
+
+    if (showDeleteConfirmation) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirmation = false },
+            title = {
+                Text(
+                    text = "Delete Facility",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.textPrimary
+                )
+            },
+            text = {
+                Text(
+                    text = "Are you sure you want to delete '${facility.name}'? This facility will be permanently removed.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.textSecondary
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showDeleteConfirmation = false
+                        onDeleteFacilityClicked?.invoke()
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.statusDanger,
+                        contentColor = Color.White
+                    ),
+                    shape = CircleShape
+                ) {
+                    Text("Delete", fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                OutlinedButton(
+                    onClick = { showDeleteConfirmation = false },
+                    shape = CircleShape,
+                    border = BorderStroke(1.dp, colors.border)
+                ) {
+                    Text("Cancel", color = colors.textPrimary)
+                }
+            },
+            containerColor = colors.surface,
+            shape = RoundedCornerShape(24.dp)
+        )
+    }
 
     val categoryColor = colors.facilityCategoryColor(facility.category)
 
@@ -340,7 +394,7 @@ fun CampusFacilityDetailsContent(
             }
         }
 
-        // Quick Actions (Directions, Edit, Report Issue, Edit History)
+        // Quick Actions (Directions, Edit, Report Issue, Edit History, Delete)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -449,6 +503,35 @@ fun CampusFacilityDetailsContent(
                     )
                 }
             }
+
+            if (onDeleteFacilityClicked != null) {
+                OutlinedButton(
+                    onClick = { showDeleteConfirmation = true },
+                    modifier = Modifier
+                        .weight(1f, fill = true)
+                        .defaultMinSize(minHeight = 42.dp),
+                    shape = CircleShape,
+                    border = BorderStroke(1.dp, colors.statusDanger.copy(alpha = 0.5f)),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = colors.statusDanger.copy(alpha = 0.08f),
+                        contentColor = colors.statusDanger
+                    )
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Delete,
+                        contentDescription = "Delete Facility",
+                        tint = colors.statusDanger,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        "Delete Facility",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.statusDanger
+                    )
+                }
+            }
         }
     }
 }
@@ -459,7 +542,8 @@ fun CampusFacilityDetailsCard(
     onDismiss: (() -> Unit)? = null,
     onEditFacilityClicked: (() -> Unit)? = null,
     onReportProblemClicked: (() -> Unit)? = null,
-    onViewHistoryClicked: (() -> Unit)? = null
+    onViewHistoryClicked: (() -> Unit)? = null,
+    onDeleteFacilityClicked: (() -> Unit)? = null
 ) {
     val colors = HeatHealthTheme.colors
     Card(
@@ -475,6 +559,7 @@ fun CampusFacilityDetailsCard(
             onEditFacilityClicked = onEditFacilityClicked,
             onReportProblemClicked = onReportProblemClicked,
             onViewHistoryClicked = onViewHistoryClicked,
+            onDeleteFacilityClicked = onDeleteFacilityClicked,
             modifier = Modifier.padding(20.dp)
         )
     }

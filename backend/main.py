@@ -922,6 +922,19 @@ async def update_facility_status(facility_id: str, req: ReportFacilityStatusRequ
 
     raise HTTPException(status_code=404, detail="Facility ID not found")
 
+@app.delete("/api/v1/campus-cool-map/facilities/{facility_id}")
+async def delete_campus_facility(facility_id: str):
+    """
+    Deletes a campus facility from the shared directory.
+    """
+    for i, fac in enumerate(SHARED_FACILITIES):
+        if fac.id == facility_id:
+            deleted = SHARED_FACILITIES.pop(i)
+            logger.info(f"Facility deleted: {deleted.name} ({facility_id})")
+            return {"status": "success", "message": f"Facility '{deleted.name}' deleted successfully", "facility_id": facility_id}
+
+    raise HTTPException(status_code=404, detail="Facility ID not found")
+
 # Phase 8 Smart Heat Alerts & Notification State Stores with Atomic File Persistence
 DATA_DIR = os.path.join(os.path.dirname(__file__), "app", "data")
 os.makedirs(DATA_DIR, exist_ok=True)
